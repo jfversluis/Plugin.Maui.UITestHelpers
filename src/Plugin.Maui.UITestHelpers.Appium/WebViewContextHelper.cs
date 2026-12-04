@@ -1,10 +1,12 @@
+using System.Diagnostics;
 using OpenQA.Selenium;
+using OpenQA.Selenium.Appium;
 
 namespace Plugin.Maui.UITestHelpers.Appium
 {
     /// <summary>
     /// Selects and switches the webview contexts and pages for the webview helper methods, e.g.
-    /// <see cref="HelperExtensions.SwitchContextToWebview"/>.
+    /// <see cref="HelperExtensions.SwitchContextToWebview"/> and <see cref="HelperExtensions.QueryWebViewCss"/>.
     /// </summary>
     internal static class WebViewContextHelper
     {
@@ -138,6 +140,46 @@ namespace Plugin.Maui.UITestHelpers.Appium
             // of its webview pages, where a newly created webview is usually listed last. This is only used when
             // the current window is gone, i.e. the webview of the current page was closed.
             driver.SwitchTo().Window(windowHandles.Last());
+        }
+
+        internal static bool IsNativeContext(string? context) =>
+            context?.Equals("NATIVE_APP", StringComparison.OrdinalIgnoreCase) == true;
+
+        internal static string? TryGetCurrentWindow(AppiumDriver driver)
+        {
+            try
+            {
+                return driver.CurrentWindowHandle;
+            }
+            catch (WebDriverException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Restores the context (and in a webview context, the window) that was active before a query. Errors are
+        /// only logged, so that they don't mask an exception of the query itself.
+        /// </summary>
+        internal static void RestoreContext(AppiumDriver driver, string previousContext, string? previousWindow)
+        {
+            try
+            {
+                if (driver.Context != previousContext)
+                {
+                    driver.Context = previousContext;
+                }
+
+                if (previousWindow is not null && TryGetCurrentWindow(driver) != previousWindow)
+                {
+                    driver.SwitchTo().Window(previousWindow);
+                }
+            }
+            catch (WebDriverException ex)
+            {
+                // e.g. the previous webview page is gone
+                Debug.WriteLine($"RestoreContext: couldn't restore the context {previousContext}: {ex.Message}");
+            }
         }
     }
 }

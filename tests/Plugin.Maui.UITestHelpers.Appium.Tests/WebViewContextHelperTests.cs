@@ -1,10 +1,11 @@
+using System.Drawing;
 using NUnit.Framework;
 using Plugin.Maui.UITestHelpers.Appium;
 
 namespace Plugin.Maui.UITestHelpers.Appium.Tests;
 
 /// <summary>
-/// Tests for the webview context selection of the webview helper methods.
+/// Tests for the webview context selection and the coordinate conversion of the webview helper methods.
 /// </summary>
 public class WebViewContextHelperTests
 {
@@ -72,5 +73,28 @@ public class WebViewContextHelperTests
         Assert.That(result, Is.EqualTo(expectedResult));
         Assert.That(process, Is.EqualTo(expectedProcess));
         Assert.That(page, Is.EqualTo(expectedPage));
+    }
+
+    [Test]
+    public void ToDeviceCoordinates_Android_ConvertsToDevicePixels()
+    {
+        const string json = """{"dpr":2.625,"scale":1,"offsetX":0,"offsetY":0,"items":[{"id":"plainButton","text":"Tap me","x":10,"y":110,"w":120,"h":40}]}""";
+
+        var element = HelperExtensions.ToDeviceCoordinates(json, new Rectangle(0, 200, 1080, 1800), isIOS: false).Single();
+
+        Assert.That(element.Id, Is.EqualTo("plainButton"));
+        Assert.That(element.Text, Is.EqualTo("Tap me"));
+        Assert.That(element.Rect, Is.EqualTo(new Rectangle(26, 489, 315, 105)));
+    }
+
+    [Test]
+    public void ToDeviceCoordinates_IOSWithZoomAndOffset_ConvertsToPoints()
+    {
+        // zoomed in by 2, scrolled 5 CSS pixels to the right within the layout viewport
+        const string json = """{"dpr":3,"scale":2,"offsetX":5,"offsetY":0,"items":[{"id":"","text":"x","x":15,"y":20,"w":50,"h":10}]}""";
+
+        var element = HelperExtensions.ToDeviceCoordinates(json, new Rectangle(0, 100, 390, 700), isIOS: true).Single();
+
+        Assert.That(element.Rect, Is.EqualTo(new Rectangle(20, 140, 100, 20)));
     }
 }

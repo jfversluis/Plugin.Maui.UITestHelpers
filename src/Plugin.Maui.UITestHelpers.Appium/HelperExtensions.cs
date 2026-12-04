@@ -2646,6 +2646,216 @@ namespace Plugin.Maui.UITestHelpers.Appium
             return (app as AppiumApp)?.Driver.Url;
         }
 
+        /// <summary>
+        /// Returns a query for the native webview control (<c>WebView</c>, <c>BlazorWebView</c>),
+        /// e.g. to wait until a webview is shown: <c>app.WaitForElement(app.WebView())</c>.
+        /// </summary>
+        /// <remarks>
+        /// The query matches the platform's webview class: <c>android.webkit.WebView</c> on Android and
+        /// <c>XCUIElementTypeWebView</c> on iOS. Only the outermost element counts: the content of a webview
+        /// can be reported as a nested element of the same class, e.g. the root of the web page on Android. Use
+        /// the query instead of the webview's AutomationId, which isn't exposed on Android.
+        /// </remarks>
+        /// <param name="app">Represents the main gateway to interact with an app.</param>
+        /// <returns>The query, to be used with the methods taking an <see cref="IQuery"/>.</returns>
+        /// <exception cref="NotSupportedException">Thrown on platforms other than Android and iOS.</exception>
+        public static IQuery WebView(this IApp app)
+        {
+            return app switch
+            {
+                AppiumAndroidApp => AppiumQuery.ByXPath("//android.webkit.WebView[not(ancestor::android.webkit.WebView)]"),
+                AppiumIOSApp => AppiumQuery.ByXPath("//XCUIElementTypeWebView[not(ancestor::XCUIElementTypeWebView)]"),
+                AppiumApp => throw new NotSupportedException("WebView is only supported on Android and iOS"),
+                _ => throw new InvalidOperationException($"WebView is only supported on AppiumApp"),
+            };
+        }
+
+        /// <summary>
+        /// Returns the HTML elements in the webview that match the CSS selector, with their text and
+        /// their bounds in device coordinates, e.g. to tap an element with
+        /// <c>app.TapCoordinates(element.CenterX, element.CenterY)</c>. Equivalent of Xamarin.UITest's
+        /// <c>app.Query(x => x.WebView().Css(cssSelector))</c>.
+        /// </summary>
+        /// <remarks>
+        /// The method switches to the webview context (see <see cref="SwitchContextToWebview"/>) and
+        /// restores the previous context afterwards, so it can be called from the native context.
+        /// Only a single webview on screen is supported, so that the elements and the bounds of the webview
+        /// belong together; with several webviews, a <see cref="NotSupportedException"/> is thrown.
+        /// Elements that aren't rendered (e.g. inside an element with <c>display: none</c>, or with
+        /// <c>visibility: hidden</c>) are skipped, unless <paramref name="includeHidden"/> is set. Elements that
+        /// are rendered but scrolled out of view are returned, with bounds outside of the webview, as in
+        /// Xamarin.UITest; scroll them into view before tapping them.
+        /// Supported on Android and iOS; the webview must be debuggable, see
+        /// <see cref="SwitchContextToWebview"/>.
+        /// </remarks>
+        /// <param name="app">Represents the main gateway to interact with an app.</param>
+        /// <param name="cssSelector">CSS selector of the elements, e.g. <c>"button"</c> or <c>"#result"</c>.</param>
+        /// <param name="includeHidden">Whether to also return elements that aren't rendered; their
+        /// bounds are empty.</param>
+        /// <returns>The matching elements in document order; an empty list when there's no webview
+        /// or no webview context.</returns>
+        /// <exception cref="NotSupportedException">Thrown on platforms other than Android and iOS, or when there
+        /// are several webviews on screen.</exception>
+        public static IReadOnlyList<WebViewElement> QueryWebViewCss(this IApp app, string cssSelector, bool includeHidden = false)
+        {
+            return QueryWebView(app, cssSelector, isXPath: false, includeHidden);
+        }
+
+        /// <summary>
+        /// Returns the HTML elements in the webview that match the XPath expression, with their text
+        /// and their bounds in device coordinates, e.g. to tap an element with
+        /// <c>app.TapCoordinates(element.CenterX, element.CenterY)</c>. Equivalent of Xamarin.UITest's
+        /// <c>app.Query(x => x.WebView().XPath(xpath))</c>.
+        /// </summary>
+        /// <remarks>
+        /// Works like <see cref="QueryWebViewCss"/>; nodes that aren't elements (e.g. text or
+        /// attribute nodes) are skipped.
+        /// </remarks>
+        /// <param name="app">Represents the main gateway to interact with an app.</param>
+        /// <param name="xpath">XPath expression, e.g. <c>"//button[@id='plainButton']"</c>.</param>
+        /// <param name="includeHidden">Whether to also return elements that aren't rendered; their
+        /// bounds are empty.</param>
+        /// <returns>The matching elements in document order; an empty list when there's no webview
+        /// or no webview context.</returns>
+        /// <exception cref="NotSupportedException">Thrown on platforms other than Android and iOS, or when there
+        /// are several webviews on screen.</exception>
+        public static IReadOnlyList<WebViewElement> QueryWebViewXPath(this IApp app, string xpath, bool includeHidden = false)
+        {
+            return QueryWebView(app, xpath, isXPath: true, includeHidden);
+        }
+
+        // Returns the matching elements with their bounds relative to the viewport (CSS pixels), plus
+        // the values needed to convert them to device coordinates. Arguments: selector, isXPath,
+        // includeHidden.
+        const string QueryWebViewScript = @"
+            var selector = arguments[0], isXPath = arguments[1], includeHidden = arguments[2];
+            var nodes = [];
+            if (isXPath) {
+                var snapshot = document.evaluate(selector, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+                for (var i = 0; i < snapshot.snapshotLength; i++) {
+                    nodes.push(snapshot.snapshotItem(i));
+                }
+            } else {
+                nodes = Array.prototype.slice.call(document.querySelectorAll(selector));
+            }
+            var vv = window.visualViewport;
+            var result = {
+                dpr: window.devicePixelRatio || 1,
+                scale: vv ? vv.scale : 1,
+                offsetX: vv ? vv.offsetLeft : 0,
+                offsetY: vv ? vv.offsetTop : 0,
+                items: []
+            };
+            nodes.forEach(function (n) {
+                if (n.nodeType !== 1) {
+                    return;
+                }
+                var r = n.getBoundingClientRect();
+                if (!includeHidden && (r.width === 0 || r.height === 0 || window.getComputedStyle(n).visibility === 'hidden')) {
+                    return;
+                }
+                result.items.push({ id: n.id || '', text: n.textContent || '', x: r.left, y: r.top, w: r.width, h: r.height });
+            });
+            return JSON.stringify(result);";
+
+        static IReadOnlyList<WebViewElement> QueryWebView(IApp app, string selector, bool isXPath, bool includeHidden)
+        {
+            if (app is not AppiumApp appiumApp)
+            {
+                throw new InvalidOperationException($"QueryWebView is only supported on AppiumApp");
+            }
+
+            if (app is not (AppiumAndroidApp or AppiumIOSApp))
+            {
+                throw new NotSupportedException("Querying webview content is only supported on Android and iOS");
+            }
+
+            var driver = appiumApp.Driver;
+            bool isIOS = app is AppiumIOSApp;
+            string previousContext = driver.Context;
+            string? previousWindow = WebViewContextHelper.IsNativeContext(previousContext) ? null : WebViewContextHelper.TryGetCurrentWindow(driver);
+
+            try
+            {
+                // the webview's bounds are only available in the native context
+                if (!WebViewContextHelper.IsNativeContext(previousContext))
+                {
+                    app.SwitchContextToNative();
+                }
+
+                var nativeWebViews = app.FindElements(app.WebView())
+                    .Where(webView => webView.IsDisplayed())
+                    .ToList();
+
+                if (nativeWebViews.Count == 0)
+                {
+                    return Array.Empty<WebViewElement>();
+                }
+
+                // with several webviews, the queried page couldn't be matched reliably to the bounds of its webview
+                if (nativeWebViews.Count > 1)
+                {
+                    throw new NotSupportedException(
+                        $"Querying webview content is only supported with a single webview on screen, but {nativeWebViews.Count} webviews were found");
+                }
+
+                Rectangle webViewRect = nativeWebViews[0].GetRect();
+
+                if (!app.SwitchContextToWebview(TimeSpan.Zero))
+                {
+                    return Array.Empty<WebViewElement>();
+                }
+
+                object? scriptResult;
+                try
+                {
+                    scriptResult = driver.ExecuteScript(QueryWebViewScript, selector, isXPath, includeHidden);
+                }
+                catch (NoSuchWindowException)
+                {
+                    // the page was closed while querying, e.g. during navigation
+                    return Array.Empty<WebViewElement>();
+                }
+
+                return scriptResult is string json
+                    ? ToDeviceCoordinates(json, webViewRect, isIOS)
+                    : Array.Empty<WebViewElement>();
+            }
+            finally
+            {
+                WebViewContextHelper.RestoreContext(driver, previousContext, previousWindow);
+            }
+        }
+
+        internal static List<WebViewElement> ToDeviceCoordinates(string json, Rectangle webViewRect, bool isIOS)
+        {
+            using var document = System.Text.Json.JsonDocument.Parse(json);
+            var root = document.RootElement;
+
+            // Android uses device pixels, iOS uses points, which equal CSS pixels at zoom scale 1
+            double scale = root.GetProperty("scale").GetDouble();
+            double factor = (isIOS ? 1.0 : root.GetProperty("dpr").GetDouble()) * scale;
+            double offsetX = root.GetProperty("offsetX").GetDouble();
+            double offsetY = root.GetProperty("offsetY").GetDouble();
+
+            var elements = new List<WebViewElement>();
+            foreach (var item in root.GetProperty("items").EnumerateArray())
+            {
+                var rect = new Rectangle(
+                    (int)Math.Round(webViewRect.X + ((item.GetProperty("x").GetDouble() - offsetX) * factor)),
+                    (int)Math.Round(webViewRect.Y + ((item.GetProperty("y").GetDouble() - offsetY) * factor)),
+                    (int)Math.Round(item.GetProperty("w").GetDouble() * factor),
+                    (int)Math.Round(item.GetProperty("h").GetDouble() * factor));
+
+                elements.Add(new WebViewElement(
+                    item.GetProperty("id").GetString() ?? string.Empty,
+                    item.GetProperty("text").GetString() ?? string.Empty,
+                    rect));
+            }
+
+            return elements;
+        }
+
         static IUIElement Wait(Func<IUIElement?> query,
             Func<IUIElement?, bool> satisfactory,
             string? timeoutMessage = null,
