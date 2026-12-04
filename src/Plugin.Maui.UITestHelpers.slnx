@@ -4,6 +4,7 @@
   <Project Path="Plugin.Maui.UITestHelpers.Repl/Plugin.Maui.UITestHelpers.Repl.csproj" />
   <Project Path="Plugin.Maui.UITestHelpers.NUnit/Plugin.Maui.UITestHelpers.NUnit.csproj" />
   <Folder Name="/tests/">
+    <Project Path="../tests/Plugin.Maui.UITestHelpers.Appium.Tests/Plugin.Maui.UITestHelpers.Appium.Tests.csproj" />
     <Project Path="../tests/Plugin.Maui.UITestHelpers.Repl.Tests/Plugin.Maui.UITestHelpers.Repl.Tests.csproj" />
   </Folder>
 </Solution>

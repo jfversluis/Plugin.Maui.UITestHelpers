@@ -2517,8 +2517,9 @@ namespace Plugin.Maui.UITestHelpers.Appium
         /// On iOS 16.4 and later the webview must be inspectable (<c>WKWebView.Inspectable = true</c>).
         /// </summary>
         /// <remarks>
-        /// When there are multiple webview contexts, the one belonging to the configured AppId is preferred
-        /// (e.g. <c>WEBVIEW_com.mycompany.myapp</c> on Android), otherwise the first webview context is used.
+        /// When there are multiple webview contexts, the preferred one is used: the one belonging to the configured
+        /// AppId (e.g. <c>WEBVIEW_com.mycompany.myapp</c> on Android), the most recently created page of an iOS app
+        /// (e.g. <c>WEBVIEW_501.2</c> rather than <c>WEBVIEW_501.1</c>), otherwise the first webview context.
         /// Use <see cref="SwitchContextToNative"/> to switch back to the native context.
         /// </remarks>
         /// <param name="app">Represents the main gateway to interact with an app.</param>
@@ -2537,10 +2538,11 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
             while (true)
             {
-                var webviewContext = SelectWebviewContext(driver.Contexts, appId);
+                var webviewContext = WebViewContextHelper.SelectWebviewContext(driver.Contexts, appId);
                 if (webviewContext is not null)
                 {
                     driver.Context = webviewContext;
+                    WebViewContextHelper.SwitchToOpenWindow(driver);
                     return true;
                 }
 
@@ -2551,29 +2553,6 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
                 Task.Delay(500).Wait();
             }
-        }
-
-        internal static string? SelectWebviewContext(IEnumerable<string>? contexts, string? appId)
-        {
-            var webviewContexts = contexts?
-                .Where(c => c.StartsWith("WEBVIEW", StringComparison.OrdinalIgnoreCase))
-                .ToList();
-
-            if (webviewContexts is null || webviewContexts.Count == 0)
-            {
-                return null;
-            }
-
-            if (!string.IsNullOrWhiteSpace(appId))
-            {
-                var appWebview = webviewContexts.FirstOrDefault(c => c.Equals($"WEBVIEW_{appId}", StringComparison.OrdinalIgnoreCase));
-                if (appWebview is not null)
-                {
-                    return appWebview;
-                }
-            }
-
-            return webviewContexts[0];
         }
 
         /// <summary>
