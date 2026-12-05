@@ -27,6 +27,9 @@ jobs:
     - name: Test REPL
       run: dotnet test tests\Plugin.Maui.UITestHelpers.Repl.Tests -c Release
 
+    - name: Test Appium helpers
+      run: dotnet test tests\Plugin.Maui.UITestHelpers.Appium.Tests -c Release
+
     - name: Pack
       run: dotnet pack src\Plugin.Maui.UITestHelpers.slnx -c Release --no-build -p:PackageVersion=1.0.0-ci.${{ github.run_number }} -o ${{ github.workspace }}\packages
 
