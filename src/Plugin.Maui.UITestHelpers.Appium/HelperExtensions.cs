@@ -75,6 +75,99 @@ namespace Plugin.Maui.UITestHelpers.Appium
         }
 
         /// <summary>
+        /// Returns a query for the children of the elements matched by the query, optionally only those of the given
+        /// element type. Equivalent of Xamarin.UITest's <c>Child(string)</c>.
+        /// </summary>
+        /// <remarks>
+        /// The element type is the element's tag in the page source, which differs per platform, e.g.
+        /// <c>android.widget.EditText</c> (Android), <c>XCUIElementTypeTextField</c> (iOS) or <c>Edit</c> (Windows).
+        /// The element tree differs per platform as well: layouts that aren't part of the accessibility tree (often on
+        /// Windows) don't count as parents. Works with XPath queries (e.g. from <see cref="Marked"/>) and with queries
+        /// by ID, accessibility ID, name or class, also combined ones; in a combined query, further XPath parts must be
+        /// relative, e.g. <c>.//x</c>.
+        /// </remarks>
+        /// <param name="query">A query, e.g. from <see cref="Marked"/>, <see cref="AppiumQuery.ById"/>,
+        /// <see cref="AppiumQuery.ByClass"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
+        /// <param name="elementType">The element type of the children, or <c>null</c> for children of any type.</param>
+        /// <returns>The query for the children.</returns>
+        /// <exception cref="NotSupportedException">Thrown when the query can't be expressed as XPath.</exception>
+        public static IQuery Child(this IQuery query, string? elementType = null)
+        {
+            string step = string.IsNullOrWhiteSpace(elementType) ? "*" : elementType;
+
+            return AppiumQuery.ByXPath($"({GetXPath(query, nameof(Child))})/{step}");
+        }
+
+        /// <summary>
+        /// Returns a query for the child at the given index, counting the children of all matched elements together in
+        /// document order, e.g. the value element inside a container: <c>app.Marked("Total").Child(0)</c>. Equivalent
+        /// of Xamarin.UITest's <c>Child(int)</c>; the same as <c>Child().Index(index)</c>.
+        /// </summary>
+        /// <remarks>
+        /// For a query that matches a single element, this is the child at the given index of that element. See
+        /// <see cref="Child(IQuery, string?)"/> for the supported queries.
+        /// </remarks>
+        /// <param name="query">A query, e.g. from <see cref="Marked"/>, <see cref="AppiumQuery.ById"/>,
+        /// <see cref="AppiumQuery.ByClass"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
+        /// <param name="index">The 0-based index of the child.</param>
+        /// <returns>The query for the child.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the index is negative.</exception>
+        /// <exception cref="NotSupportedException">Thrown when the query can't be expressed as XPath.</exception>
+        public static IQuery Child(this IQuery query, int index)
+        {
+            return query.Child().Index(index);
+        }
+
+        /// <summary>
+        /// Returns a query for the parents of the elements matched by the query, each parent once, even when several
+        /// matched elements have the same parent. Equivalent of Xamarin.UITest's <c>Parent()</c>.
+        /// </summary>
+        /// <remarks>
+        /// The element tree differs per platform: layouts that aren't part of the accessibility tree (often on Windows)
+        /// don't count as parents, so the parent can be a container further up. See
+        /// <see cref="Child(IQuery, string?)"/> for the supported queries.
+        /// </remarks>
+        /// <param name="query">A query, e.g. from <see cref="Marked"/>, <see cref="AppiumQuery.ById"/>,
+        /// <see cref="AppiumQuery.ByClass"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
+        /// <returns>The query for the parents.</returns>
+        /// <exception cref="NotSupportedException">Thrown when the query can't be expressed as XPath.</exception>
+        public static IQuery Parent(this IQuery query)
+        {
+            return AppiumQuery.ByXPath($"({GetXPath(query, nameof(Parent))})/..");
+        }
+
+        /// <summary>
+        /// Returns a query for the element at the given index of the elements matched by the query, in document order.
+        /// Equivalent of Xamarin.UITest's <c>Index(int)</c>.
+        /// </summary>
+        /// <remarks>
+        /// See <see cref="Child(IQuery, string?)"/> for the supported queries.
+        /// </remarks>
+        /// <param name="query">A query, e.g. from <see cref="Marked"/>, <see cref="AppiumQuery.ById"/>,
+        /// <see cref="AppiumQuery.ByClass"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
+        /// <param name="index">The 0-based index of the element.</param>
+        /// <returns>The query for the element.</returns>
+        /// <exception cref="ArgumentOutOfRangeException">Thrown when the index is negative.</exception>
+        /// <exception cref="NotSupportedException">Thrown when the query can't be expressed as XPath.</exception>
+        public static IQuery Index(this IQuery query, int index)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegative(index);
+
+            return AppiumQuery.ByXPath($"({GetXPath(query, nameof(Index))})[{index + 1}]");
+        }
+
+        static string GetXPath(IQuery query, string methodName)
+        {
+            if (query is not AppiumQuery appiumQuery || !appiumQuery.TryGetXPath(out string? xpath))
+            {
+                throw new NotSupportedException(
+                    $"{methodName} isn't supported for this query; in a combined query, further XPath parts must be relative, e.g. './/x'");
+            }
+
+            return xpath;
+        }
+
+        /// <summary>
         /// For desktop, this will perform a mouse click on the target element.
         /// For mobile, this will tap the element.
         /// This API works for all platforms whereas TapCoordinates currently doesn't work on Catalyst

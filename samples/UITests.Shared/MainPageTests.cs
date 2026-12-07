@@ -214,6 +214,142 @@ public class MainPageTests : BaseTest
     /// Returns a query for a check box by its AutomationId, optionally within another query: on Android by
     /// the resource ID including the app's package, on the other platforms by the accessibility ID.
     /// </summary>
+    [Test]
+    public void Child_FindsBothCheckBoxes()
+    {
+        // Arrange
+        App.WaitForElement("CB1");
+
+        // Act: the children of the HorizontalStackLayout that contains the two check boxes
+        var children = App.FindElements(ParentOf("CB1").Child());
+
+        // Assert
+        var automationIds = children.Select(GetAutomationId).ToList();
+        Assert.That(automationIds, Does.Contain("CB1"));
+        Assert.That(automationIds, Does.Contain("CB2"));
+    }
+
+    [Test]
+    public void Child_ElementType_ReturnsOnlyCheckBoxes()
+    {
+        string checkBoxClass = App switch
+        {
+            AppiumAndroidApp => "android.widget.CheckBox",
+            AppiumWindowsApp => "CheckBox",
+            _ => string.Empty,
+        };
+
+        if (checkBoxClass.Length == 0)
+        {
+            Assert.Ignore("The check box class of this platform isn't known in this test");
+        }
+
+        // Arrange
+        App.WaitForElement("CB1");
+
+        // Act
+        var checkBoxes = App.FindElements(ParentOf("CB1").Child(checkBoxClass));
+
+        // Assert
+        Assert.That(checkBoxes.Select(GetAutomationId), Is.EqualTo(new[] { "CB1", "CB2" }));
+    }
+
+    [Test]
+    public void Child_Index_ReturnsSecondCheckBox()
+    {
+        if (App is not AppiumAndroidApp && App is not AppiumIOSApp)
+        {
+            // on Windows and Mac the layouts aren't part of the element tree, so the parent has more children
+            Assert.Ignore("The sample's HorizontalStackLayout is only part of the element tree on Android and iOS");
+        }
+
+        // Arrange
+        App.WaitForElement("CB1");
+
+        // Act: the second child of the HorizontalStackLayout
+        var secondChild = App.WaitForElement(ParentOf("CB1").Child(1));
+
+        // Assert
+        Assert.That(GetAutomationId(secondChild), Is.EqualTo("CB2"));
+    }
+
+    [Test]
+    public void Child_CombinedQuery_FindsBothCheckBoxes()
+    {
+        // Arrange
+        App.WaitForElement("CB1");
+
+        // Act: the children of the check boxes' parent within the page's ScrollView
+        IQuery scrollView = AppiumQuery.ByClass(GetScrollViewClass());
+        var children = App.FindElements(scrollView.ByXPath($".//*[*[{AutomationIdCondition("CB1")}]]").Child());
+
+        // Assert
+        var automationIds = children.Select(GetAutomationId).ToList();
+        Assert.That(automationIds, Does.Contain("CB1"));
+        Assert.That(automationIds, Does.Contain("CB2"));
+    }
+
+    [Test]
+    public void Parent_Child_FindsBothCheckBoxes()
+    {
+        // Arrange
+        App.WaitForElement("CB1");
+
+        // Act: the children of CB1's parent, starting from an ID query
+        var children = App.FindElements(CheckBoxQuery(null, "CB1").Parent().Child());
+
+        // Assert
+        var automationIds = children.Select(GetAutomationId).ToList();
+        Assert.That(automationIds, Does.Contain("CB1"));
+        Assert.That(automationIds, Does.Contain("CB2"));
+    }
+
+    [Test]
+    public void Index_ReturnsSecondCheckBox()
+    {
+        string checkBoxClass = App switch
+        {
+            AppiumAndroidApp => "android.widget.CheckBox",
+            AppiumWindowsApp => "CheckBox",
+            _ => string.Empty,
+        };
+
+        if (checkBoxClass.Length == 0)
+        {
+            Assert.Ignore("The check box class of this platform isn't known in this test");
+        }
+
+        // Arrange
+        App.WaitForElement("CB1");
+
+        // Act: the second of the page's check boxes, in document order
+        var secondCheckBox = App.WaitForElement(AppiumQuery.ByClass(checkBoxClass).Index(1));
+
+        // Assert
+        Assert.That(GetAutomationId(secondCheckBox), Is.EqualTo("CB2"));
+    }
+
+    /// <summary>
+    /// Returns a query for the parent of the element with the given AutomationId: the element that has it as a
+    /// direct child.
+    /// </summary>
+    IQuery ParentOf(string automationId)
+    {
+        return AppiumQuery.ByXPath($"//*[*[{AutomationIdCondition(automationId)}]]");
+    }
+
+    string AutomationIdCondition(string automationId)
+    {
+        // the attribute that contains the AutomationId differs per platform
+        return App switch
+        {
+            AppiumAndroidApp => $"@resource-id='{App.Config.GetProperty<string>("AppId")}:id/{automationId}'",
+            AppiumWindowsApp => $"@AutomationId='{automationId}'",
+            AppiumCatalystApp => $"@identifier='{automationId}'",
+            _ => $"@name='{automationId}'",
+        };
+    }
+
     IQuery CheckBoxQuery(IQuery? within, string automationId)
     {
         if (App is AppiumAndroidApp)

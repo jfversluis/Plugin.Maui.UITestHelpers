@@ -1,4 +1,5 @@
-﻿using OpenQA.Selenium;
+﻿using System.Diagnostics.CodeAnalysis;
+using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
 using Plugin.Maui.UITestHelpers.Core;
 
@@ -83,6 +84,194 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		public static AppiumQuery ByClass(string classQuery)
 		{
 			return new AppiumQuery(string.Format(ClassQuery, classQuery));
+		}
+
+		/// <summary>
+		/// The root of the tree as a location path. Unlike an absolute path (<c>/</c>), it can be used within conditions
+		/// regardless of the context node, and it also works with the Mac2 driver, which evaluates queries against the
+		/// root element instead of a document, where absolute paths fail with "XQueryError:6 - invalid type".
+		/// </summary>
+		const string RootPath = "ancestor-or-self::node()[last()]";
+
+		/// <summary>
+		/// Returns this query as an XPath expression whose paths start at the root of the tree, to build relational
+		/// queries such as parents, children and siblings from it.
+		/// </summary>
+		/// <remarks>
+		/// An XPath query (e.g. from <see cref="ByXPath"/> or <c>app.Marked()</c>) is used as it is. The other strategies
+		/// are translated to a condition on the attribute each platform uses for them; the attribute names hardly overlap
+		/// between the platforms, so one condition covers all of them:
+		/// <list type="bullet">
+		/// <item><see cref="ById"/>: <c>resource-id</c>, also as "&lt;package&gt;:id/&lt;id&gt;" (Android), <c>name</c> (iOS),
+		/// <c>AutomationId</c> (Windows), <c>identifier</c> (Mac)</item>
+		/// <item><see cref="ByAccessibilityId"/>: <c>content-desc</c> (Android), <c>name</c> (iOS), <c>AutomationId</c>
+		/// (Windows), <c>identifier</c> (Mac)</item>
+		/// <item><see cref="ByName"/>: <c>name</c> (iOS), <c>Name</c> (Windows), <c>identifier</c> (Mac)</item>
+		/// <item><see cref="ByClass"/>: the element type, i.e. the element's tag or its <c>class</c> (Android) or <c>type</c>
+		/// (iOS) attribute, and <c>ClassName</c> (Windows)</item>
+		/// </list>
+		/// A combined query becomes a chain of steps, each searching within the elements found by the previous one, like
+		/// <see cref="FindAll"/> does. A further XPath part must be relative to continue from the elements found so far,
+		/// e.g. <c>.//x</c> or <c>./x</c>; otherwise the query can't be expressed as XPath.
+		/// </remarks>
+		/// <param name="xpath">The XPath expression.</param>
+		/// <returns><c>true</c> when the query could be expressed as XPath.</returns>
+		internal bool TryGetXPath([NotNullWhen(true)] out string? xpath)
+		{
+			xpath = null;
+
+			foreach (string queryPart in _queryStr.Split(QuerySeparatorToken))
+			{
+				int separatorIndex = queryPart.IndexOf('=');
+				if (separatorIndex <= 0)
+				{
+					return false;
+				}
+
+				string token = queryPart.Substring(0, separatorIndex).ToLowerInvariant();
+				string value = queryPart.Substring(separatorIndex + 1);
+				string? predicate = GetXPathPredicate(token, value);
+
+				if (xpath is null)
+				{
+					// the first part searches the whole tree
+					if (token == XPathToken)
+					{
+						xpath = AnchorAtRoot(Uri.UnescapeDataString(value));
+					}
+					else if (predicate is not null)
+					{
+						xpath = $"{RootPath}//*[{predicate}]";
+					}
+					else
+					{
+						return false;
+					}
+				}
+				else
+				{
+					// a further part searches within the elements found so far
+					if (token == XPathToken)
+					{
+						string relativeXPath = Uri.UnescapeDataString(value);
+						if (!relativeXPath.StartsWith("./", StringComparison.Ordinal) || SplitTopLevelUnion(relativeXPath).Count() > 1)
+						{
+							return false;
+						}
+
+						xpath = $"({xpath}){relativeXPath.Substring(1)}";
+					}
+					else if (predicate is not null)
+					{
+						xpath = $"({xpath})//*[{predicate}]";
+					}
+					else
+					{
+						return false;
+					}
+				}
+			}
+
+			return xpath is not null;
+		}
+
+		/// <summary>
+		/// Returns the XPath condition for a query strategy other than XPath, see <see cref="TryGetXPath"/>.
+		/// </summary>
+		static string? GetXPathPredicate(string token, string value)
+		{
+			string literal = AppiumApp.ToXPathLiteral(value);
+
+			return token switch
+			{
+				IdToken => $"@resource-id={literal} or substring-after(@resource-id, ':id/')={literal} or @name={literal} or @AutomationId={literal} or @identifier={literal}",
+				AccessibilityToken => $"@content-desc={literal} or @name={literal} or @AutomationId={literal} or @identifier={literal}",
+				NameToken => $"@name={literal} or @Name={literal} or @identifier={literal}",
+				ClassToken => $"local-name()={literal} or @class={literal} or @type={literal} or @ClassName={literal}",
+				_ => null,
+			};
+		}
+
+		/// <summary>
+		/// Returns the XPath with each of its paths starting at the root of the tree (<c>//x</c> becomes
+		/// <c>ancestor-or-self::node()[last()]//x</c>), so the same expression can be used as a query and within a
+		/// condition. Each operand of a union at the top level is anchored.
+		/// </summary>
+		static string AnchorAtRoot(string xpath)
+		{
+			return string.Join(" | ", SplitTopLevelUnion(xpath).Select(operand =>
+			{
+				string trimmed = operand.Trim();
+				int start = 0;
+				while (start < trimmed.Length && trimmed[start] == '(')
+				{
+					start++;
+				}
+
+				string path = trimmed.Substring(start);
+
+				if (path.StartsWith(RootPath, StringComparison.Ordinal))
+				{
+					// already anchored, e.g. a relational query built from another one
+				}
+				else if (path.StartsWith('/'))
+				{
+					path = RootPath + path;
+				}
+				else if (path.StartsWith("./", StringComparison.Ordinal))
+				{
+					path = RootPath + path.Substring(1);
+				}
+				else
+				{
+					path = RootPath + "/" + path;
+				}
+
+				return trimmed.Substring(0, start) + path;
+			}));
+		}
+
+		/// <summary>
+		/// Splits an XPath at the union operators <c>|</c> at its top level, i.e. outside of parentheses, brackets and
+		/// string literals.
+		/// </summary>
+		static IEnumerable<string> SplitTopLevelUnion(string xpath)
+		{
+			int depth = 0;
+			int operandStart = 0;
+			char quote = '\0';
+
+			for (int i = 0; i < xpath.Length; i++)
+			{
+				char c = xpath[i];
+
+				if (quote != '\0')
+				{
+					if (c == quote)
+					{
+						quote = '\0';
+					}
+				}
+				else if (c is '\'' or '"')
+				{
+					quote = c;
+				}
+				else if (c is '(' or '[')
+				{
+					depth++;
+				}
+				else if (c is ')' or ']')
+				{
+					depth--;
+				}
+				else if (c == '|' && depth == 0)
+				{
+					yield return xpath.Substring(operandStart, i - operandStart);
+					operandStart = i + 1;
+				}
+			}
+
+			yield return xpath.Substring(operandStart);
 		}
 
 		/// <summary>
