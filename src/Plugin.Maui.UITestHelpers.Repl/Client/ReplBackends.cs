@@ -1,4 +1,4 @@
-using Microsoft.CodeAnalysis;
+﻿using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Plugin.Maui.UITestHelpers.Repl.Engine;
 using Plugin.Maui.UITestHelpers.Repl.Hosting;

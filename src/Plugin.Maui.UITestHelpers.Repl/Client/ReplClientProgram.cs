@@ -1,4 +1,4 @@
-using System.IO.Pipes;
+﻿using System.IO.Pipes;
 using System.Text;
 using Plugin.Maui.UITestHelpers.Repl.Hosting;
 using Spectre.Console;

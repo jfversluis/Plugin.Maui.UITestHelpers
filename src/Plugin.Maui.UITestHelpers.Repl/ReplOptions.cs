@@ -1,4 +1,4 @@
-namespace Plugin.Maui.UITestHelpers.Repl
+﻿namespace Plugin.Maui.UITestHelpers.Repl
 {
 	/// <summary>
 	/// Where the REPL user interface is shown.

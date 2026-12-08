@@ -15,7 +15,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			_commandExecutor.AddCommandGroup(new AppiumAndroidSpecificActions(this));
 			_commandExecutor.AddCommandGroup(new AppiumAndroidContextMenuActions(this));
 			_commandExecutor.AddCommandGroup(new AppiumAndroidThemeChangeAction());
-        }
+		}
 
 		public static AppiumAndroidApp CreateAndroidApp(Uri remoteAddress, IConfig config)
 		{

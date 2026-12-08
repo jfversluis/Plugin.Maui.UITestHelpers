@@ -1,4 +1,4 @@
-using PrettyPrompt;
+﻿using PrettyPrompt;
 using PrettyPrompt.Completion;
 using PrettyPrompt.Consoles;
 using PrettyPrompt.Documents;

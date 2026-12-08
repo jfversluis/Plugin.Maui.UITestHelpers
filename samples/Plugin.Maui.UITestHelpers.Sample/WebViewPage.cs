@@ -1,4 +1,4 @@
-namespace Plugin.Maui.UITestHelpers.Sample;
+﻿namespace Plugin.Maui.UITestHelpers.Sample;
 
 public class WebViewPage : ContentPage
 {
