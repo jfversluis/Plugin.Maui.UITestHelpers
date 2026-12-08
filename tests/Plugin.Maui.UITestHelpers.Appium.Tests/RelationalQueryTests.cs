@@ -123,6 +123,23 @@ public class RelationalQueryTests
     }
 
     [Test]
+    public void Child_CombinedQuery_FirstPartIsTheParent_NeedsDescendantOrSelf()
+    {
+        // On Windows, layouts aren't part of the tree, so the check boxes are direct children of the ScrollViewer.
+        // ".//*" only searches below the first part's elements, "./descendant-or-self::*" includes them.
+        IQuery scrollViewer = AppiumQuery.ByClass("ScrollViewer");
+
+        var belowOnly = scrollViewer.ByXPath($".//*[*[{IdCondition("CB1")}]]").Child();
+        var includingSelf = scrollViewer.ByXPath($"./descendant-or-self::*[*[{IdCondition("CB1")}]]").Child();
+
+        Assert.That(Evaluate(WindowsPage, belowOnly), Is.Empty);
+        Assert.That(Evaluate(WindowsPage, includingSelf), Is.SupersetOf(new[] { "CB1", "CB2" }));
+        IQuery scrollView = AppiumQuery.ByClass("android.widget.ScrollView");
+        var parentInScrollView = scrollView.ByXPath($"./descendant-or-self::*[*[{IdCondition("CB1")}]]");
+        Assert.That(Evaluate(AndroidPage, parentInScrollView.Child()), Is.EqualTo(new[] { "CB1", "CB2" }));
+    }
+
+    [Test]
     public void Child_UnionXPath_ReturnsChildrenOfAllOperands()
     {
         var parents = AppiumQuery.ByXPath($"//*[*[{IdCondition("CB1")}]] | //*[*[@text='Total']]");

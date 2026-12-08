@@ -279,9 +279,10 @@ public class MainPageTests : BaseTest
         // Arrange
         App.WaitForElement("CB1");
 
-        // Act: the children of the check boxes' parent within the page's ScrollView
+        // Act: the children of the check boxes' parent within the page's ScrollView; descendant-or-self, because on
+        // Windows the layouts aren't part of the tree, so the parent is the ScrollView itself
         IQuery scrollView = AppiumQuery.ByClass(GetScrollViewClass());
-        var children = App.FindElements(scrollView.ByXPath($".//*[*[{AutomationIdCondition("CB1")}]]").Child());
+        var children = App.FindElements(scrollView.ByXPath($"./descendant-or-self::*[*[{AutomationIdCondition("CB1")}]]").Child());
 
         // Assert
         var automationIds = children.Select(GetAutomationId).ToList();
