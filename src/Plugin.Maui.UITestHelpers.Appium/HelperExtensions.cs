@@ -82,15 +82,17 @@ namespace Plugin.Maui.UITestHelpers.Appium
         /// The element type is the element's tag in the page source, which differs per platform, e.g.
         /// <c>android.widget.EditText</c> (Android), <c>XCUIElementTypeTextField</c> (iOS) or <c>Edit</c> (Windows).
         /// The element tree differs per platform as well: layouts that aren't part of the accessibility tree (often on
-        /// Windows) don't count as parents. Works with XPath queries (e.g. from <see cref="Marked"/>) and with queries
-        /// by ID, accessibility ID, name or class, also combined ones; in a combined query, further XPath parts must be
-        /// relative, e.g. <c>.//x</c>.
+        /// Windows) don't count as parents.
+        /// Works with XPath queries, e.g. from <see cref="Marked"/> or <see cref="AppiumQuery.ByXPath"/>, also combined
+        /// ones whose further parts are relative XPath expressions, e.g. <c>.//x</c>. A relative XPath query keeps its
+        /// starting point: run within an element, it still searches within that element. Queries by ID, accessibility ID,
+        /// name or class aren't supported, because their meaning depends on the driver (e.g. <see cref="AppiumQuery.ById"/>
+        /// matches the <c>RuntimeId</c> on Windows); use <see cref="Marked"/> or an XPath query instead.
         /// </remarks>
-        /// <param name="query">A query, e.g. from <see cref="Marked"/>, <see cref="AppiumQuery.ById"/>,
-        /// <see cref="AppiumQuery.ByClass"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
+        /// <param name="query">An XPath query, e.g. from <see cref="Marked"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
         /// <param name="elementType">The element type of the children, or <c>null</c> for children of any type.</param>
         /// <returns>The query for the children.</returns>
-        /// <exception cref="NotSupportedException">Thrown when the query can't be expressed as XPath.</exception>
+        /// <exception cref="NotSupportedException">Thrown when the query isn't an XPath query.</exception>
         public static IQuery Child(this IQuery query, string? elementType = null)
         {
             string step = string.IsNullOrWhiteSpace(elementType) ? "*" : elementType;
@@ -107,12 +109,11 @@ namespace Plugin.Maui.UITestHelpers.Appium
         /// For a query that matches a single element, this is the child at the given index of that element. See
         /// <see cref="Child(IQuery, string?)"/> for the supported queries.
         /// </remarks>
-        /// <param name="query">A query, e.g. from <see cref="Marked"/>, <see cref="AppiumQuery.ById"/>,
-        /// <see cref="AppiumQuery.ByClass"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
+        /// <param name="query">An XPath query, e.g. from <see cref="Marked"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
         /// <param name="index">The 0-based index of the child.</param>
         /// <returns>The query for the child.</returns>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the index is negative.</exception>
-        /// <exception cref="NotSupportedException">Thrown when the query can't be expressed as XPath.</exception>
+        /// <exception cref="NotSupportedException">Thrown when the query isn't an XPath query.</exception>
         public static IQuery Child(this IQuery query, int index)
         {
             return query.Child().Index(index);
@@ -127,10 +128,9 @@ namespace Plugin.Maui.UITestHelpers.Appium
         /// don't count as parents, so the parent can be a container further up. See
         /// <see cref="Child(IQuery, string?)"/> for the supported queries.
         /// </remarks>
-        /// <param name="query">A query, e.g. from <see cref="Marked"/>, <see cref="AppiumQuery.ById"/>,
-        /// <see cref="AppiumQuery.ByClass"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
+        /// <param name="query">An XPath query, e.g. from <see cref="Marked"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
         /// <returns>The query for the parents.</returns>
-        /// <exception cref="NotSupportedException">Thrown when the query can't be expressed as XPath.</exception>
+        /// <exception cref="NotSupportedException">Thrown when the query isn't an XPath query.</exception>
         public static IQuery Parent(this IQuery query)
         {
             return AppiumQuery.ByXPath($"({GetXPath(query, nameof(Parent))})/..");
@@ -143,12 +143,11 @@ namespace Plugin.Maui.UITestHelpers.Appium
         /// <remarks>
         /// See <see cref="Child(IQuery, string?)"/> for the supported queries.
         /// </remarks>
-        /// <param name="query">A query, e.g. from <see cref="Marked"/>, <see cref="AppiumQuery.ById"/>,
-        /// <see cref="AppiumQuery.ByClass"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
+        /// <param name="query">An XPath query, e.g. from <see cref="Marked"/> or <see cref="AppiumQuery.ByXPath"/>.</param>
         /// <param name="index">The 0-based index of the element.</param>
         /// <returns>The query for the element.</returns>
         /// <exception cref="ArgumentOutOfRangeException">Thrown when the index is negative.</exception>
-        /// <exception cref="NotSupportedException">Thrown when the query can't be expressed as XPath.</exception>
+        /// <exception cref="NotSupportedException">Thrown when the query isn't an XPath query.</exception>
         public static IQuery Index(this IQuery query, int index)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(index);
@@ -161,7 +160,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
             if (query is not AppiumQuery appiumQuery || !appiumQuery.TryGetXPath(out string? xpath))
             {
                 throw new NotSupportedException(
-                    $"{methodName} isn't supported for this query; in a combined query, further XPath parts must be relative, e.g. './/x'");
+                    $"{methodName} is only supported for XPath queries, e.g. from Marked() or AppiumQuery.ByXPath(); in a combined query, further parts must be relative XPath expressions, e.g. './/x'");
             }
 
             return xpath;

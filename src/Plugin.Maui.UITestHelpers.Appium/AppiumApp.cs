@@ -194,7 +194,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
         /// </summary>
         /// <param name="value">String value.</param>
         /// <returns>XPath string literal.</returns>
-        protected internal static string ToXPathLiteral(string value)
+        protected static string ToXPathLiteral(string value)
         {
             if (!value.Contains('\''))
             {

@@ -281,7 +281,7 @@ public class MainPageTests : BaseTest
 
         // Act: the children of the check boxes' parent within the page's ScrollView; descendant-or-self, because on
         // Windows the layouts aren't part of the tree, so the parent is the ScrollView itself
-        IQuery scrollView = AppiumQuery.ByClass(GetScrollViewClass());
+        IQuery scrollView = AppiumQuery.ByXPath(GetScrollViewXPath());
         var children = App.FindElements(scrollView.ByXPath($"./descendant-or-self::*[*[{AutomationIdCondition("CB1")}]]").Child());
 
         // Assert
@@ -296,8 +296,8 @@ public class MainPageTests : BaseTest
         // Arrange
         App.WaitForElement("CB1");
 
-        // Act: the children of CB1's parent, starting from an ID query
-        var children = App.FindElements(CheckBoxQuery(null, "CB1").Parent().Child());
+        // Act: the children of CB1's parent
+        var children = App.FindElements(AppiumQuery.ByXPath($"//*[{AutomationIdCondition("CB1")}]").Parent().Child());
 
         // Assert
         var automationIds = children.Select(GetAutomationId).ToList();
@@ -324,7 +324,7 @@ public class MainPageTests : BaseTest
         App.WaitForElement("CB1");
 
         // Act: the second of the page's check boxes, in document order
-        var secondCheckBox = App.WaitForElement(AppiumQuery.ByClass(checkBoxClass).Index(1));
+        var secondCheckBox = App.WaitForElement(AppiumQuery.ByXPath($"//{checkBoxClass}").Index(1));
 
         // Assert
         Assert.That(GetAutomationId(secondCheckBox), Is.EqualTo("CB2"));
@@ -337,6 +337,17 @@ public class MainPageTests : BaseTest
     IQuery ParentOf(string automationId)
     {
         return AppiumQuery.ByXPath($"//*[*[{AutomationIdCondition(automationId)}]]");
+    }
+
+    string GetScrollViewXPath()
+    {
+        // the page's ScrollView, as an XPath query for the relational query modifiers
+        return App switch
+        {
+            AppiumAndroidApp => "//android.widget.ScrollView",
+            AppiumWindowsApp => "//*[@ClassName='ScrollViewer']",
+            _ => "//XCUIElementTypeScrollView",
+        };
     }
 
     string AutomationIdCondition(string automationId)

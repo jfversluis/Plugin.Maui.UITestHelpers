@@ -87,35 +87,23 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		}
 
 		/// <summary>
-		/// The root of the tree as a location path. Unlike an absolute path (<c>/</c>), it can be used within conditions
-		/// regardless of the context node, and it also works with the Mac2 driver, which evaluates queries against the
-		/// root element instead of a document, where absolute paths fail with "XQueryError:6 - invalid type".
+		/// The root of the tree as a location path, see <see cref="AnchorAbsolutePaths"/>.
 		/// </summary>
 		const string RootPath = "ancestor-or-self::node()[last()]";
 
 		/// <summary>
-		/// Returns this query as an XPath expression whose paths start at the root of the tree, to build relational
-		/// queries such as parents, children and siblings from it.
+		/// Returns this query as an XPath expression, to build relational queries such as parents and children from it.
 		/// </summary>
 		/// <remarks>
-		/// An XPath query (e.g. from <see cref="ByXPath"/> or <c>app.Marked()</c>) is used as it is. The other strategies
-		/// are translated to a condition on the attribute each platform uses for them; the attribute names hardly overlap
-		/// between the platforms, so one condition covers all of them:
-		/// <list type="bullet">
-		/// <item><see cref="ById"/>: <c>resource-id</c>, also as "&lt;package&gt;:id/&lt;id&gt;" (Android), <c>name</c> (iOS),
-		/// <c>AutomationId</c> (Windows), <c>identifier</c> (Mac)</item>
-		/// <item><see cref="ByAccessibilityId"/>: <c>content-desc</c> (Android), <c>name</c> (iOS), <c>AutomationId</c>
-		/// (Windows), <c>identifier</c> (Mac)</item>
-		/// <item><see cref="ByName"/>: <c>name</c> (iOS), <c>Name</c> (Windows), <c>identifier</c> (Mac)</item>
-		/// <item><see cref="ByClass"/>: the element type, i.e. the element's tag or its <c>class</c> (Android) or <c>type</c>
-		/// (iOS) attribute, and <c>ClassName</c> (Windows)</item>
-		/// </list>
-		/// A combined query becomes a chain of steps, each searching within the elements found by the previous one, like
-		/// <see cref="FindAll"/> does. A further XPath part must be relative to continue from the elements found so far,
-		/// e.g. <c>.//x</c> or <c>./x</c>; otherwise the query can't be expressed as XPath.
+		/// Only XPath queries (e.g. from <see cref="ByXPath"/> or <c>app.Marked()</c>) are supported, also combined ones
+		/// whose further parts are relative XPath expressions (e.g. <c>.//x</c> or <c>./x</c>), which search within the
+		/// elements found so far, like <see cref="FindAll"/> does. Queries by ID, accessibility ID, name or class aren't
+		/// supported: their meaning depends on the driver and the context (e.g. <see cref="ById"/> matches the
+		/// <c>RuntimeId</c> on Windows and the HTML <c>id</c> in a webview), which an XPath expression can't reproduce.
+		/// The expression is kept as it is, except for its absolute paths, see <see cref="AnchorAbsolutePaths"/>.
 		/// </remarks>
 		/// <param name="xpath">The XPath expression.</param>
-		/// <returns><c>true</c> when the query could be expressed as XPath.</returns>
+		/// <returns><c>true</c> when the query is an XPath query that could be expressed as one XPath expression.</returns>
 		internal bool TryGetXPath([NotNullWhen(true)] out string? xpath)
 		{
 			xpath = null;
@@ -123,52 +111,26 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			foreach (string queryPart in _queryStr.Split(QuerySeparatorToken))
 			{
 				int separatorIndex = queryPart.IndexOf('=');
-				if (separatorIndex <= 0)
+				if (separatorIndex <= 0 || queryPart.Substring(0, separatorIndex).ToLowerInvariant() != XPathToken)
 				{
 					return false;
 				}
 
-				string token = queryPart.Substring(0, separatorIndex).ToLowerInvariant();
-				string value = queryPart.Substring(separatorIndex + 1);
-				string? predicate = GetXPathPredicate(token, value);
+				string partXPath = Uri.UnescapeDataString(queryPart.Substring(separatorIndex + 1));
 
 				if (xpath is null)
 				{
-					// the first part searches the whole tree
-					if (token == XPathToken)
-					{
-						xpath = AnchorAtRoot(Uri.UnescapeDataString(value));
-					}
-					else if (predicate is not null)
-					{
-						xpath = $"{RootPath}//*[{predicate}]";
-					}
-					else
-					{
-						return false;
-					}
+					xpath = AnchorAbsolutePaths(partXPath);
 				}
 				else
 				{
-					// a further part searches within the elements found so far
-					if (token == XPathToken)
-					{
-						string relativeXPath = Uri.UnescapeDataString(value);
-						if (!relativeXPath.StartsWith("./", StringComparison.Ordinal) || SplitTopLevelUnion(relativeXPath).Count() > 1)
-						{
-							return false;
-						}
-
-						xpath = $"({xpath}){relativeXPath.Substring(1)}";
-					}
-					else if (predicate is not null)
-					{
-						xpath = $"({xpath})//*[{predicate}]";
-					}
-					else
+					// a further part searches within the elements found so far, so it must be a single relative path
+					if (!partXPath.StartsWith("./", StringComparison.Ordinal) || SplitTopLevelUnion(partXPath).Count() > 1)
 					{
 						return false;
 					}
+
+					xpath = $"({xpath}){partXPath.Substring(1)}";
 				}
 			}
 
@@ -176,28 +138,14 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		}
 
 		/// <summary>
-		/// Returns the XPath condition for a query strategy other than XPath, see <see cref="TryGetXPath"/>.
+		/// Anchors the absolute paths of the XPath at the root of the tree (<c>//x</c> becomes
+		/// <c>ancestor-or-self::node()[last()]//x</c>): the Mac2 driver evaluates queries against the root element instead
+		/// of a document, where absolute paths fail with "XQueryError:6 - invalid type", and only makes a leading <c>/</c>
+		/// of the whole query relative. Anchored paths keep their meaning, also when the query is run within an element.
+		/// Relative paths and other expressions, e.g. <c>.//x</c> or <c>id('x')</c>, are kept as they are, so a relative
+		/// query still starts at the element it's run within. Each operand of a union at the top level is handled separately.
 		/// </summary>
-		static string? GetXPathPredicate(string token, string value)
-		{
-			string literal = AppiumApp.ToXPathLiteral(value);
-
-			return token switch
-			{
-				IdToken => $"@resource-id={literal} or substring-after(@resource-id, ':id/')={literal} or @name={literal} or @AutomationId={literal} or @identifier={literal}",
-				AccessibilityToken => $"@content-desc={literal} or @name={literal} or @AutomationId={literal} or @identifier={literal}",
-				NameToken => $"@name={literal} or @Name={literal} or @identifier={literal}",
-				ClassToken => $"local-name()={literal} or @class={literal} or @type={literal} or @ClassName={literal}",
-				_ => null,
-			};
-		}
-
-		/// <summary>
-		/// Returns the XPath with each of its paths starting at the root of the tree (<c>//x</c> becomes
-		/// <c>ancestor-or-self::node()[last()]//x</c>), so the same expression can be used as a query and within a
-		/// condition. Each operand of a union at the top level is anchored.
-		/// </summary>
-		static string AnchorAtRoot(string xpath)
+		static string AnchorAbsolutePaths(string xpath)
 		{
 			return string.Join(" | ", SplitTopLevelUnion(xpath).Select(operand =>
 			{
@@ -209,25 +157,16 @@ namespace Plugin.Maui.UITestHelpers.Appium
 				}
 
 				string path = trimmed.Substring(start);
-
-				if (path.StartsWith(RootPath, StringComparison.Ordinal))
+				if (!path.StartsWith('/'))
 				{
-					// already anchored, e.g. a relational query built from another one
-				}
-				else if (path.StartsWith('/'))
-				{
-					path = RootPath + path;
-				}
-				else if (path.StartsWith("./", StringComparison.Ordinal))
-				{
-					path = RootPath + path.Substring(1);
-				}
-				else
-				{
-					path = RootPath + "/" + path;
+					return trimmed;
 				}
 
-				return trimmed.Substring(0, start) + path;
+				// a lone "/" selects the root itself
+				string rest = path.Substring(1);
+				bool rootOnly = rest.Length == 0 || rest.TrimStart().StartsWith(')');
+
+				return trimmed.Substring(0, start) + RootPath + (rootOnly ? rest : path);
 			}));
 		}
 
