@@ -1,4 +1,4 @@
-using OpenQA.Selenium;
+﻿using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
 using OpenQA.Selenium.Appium.Android;
 using OpenQA.Selenium.Appium.Enums;
@@ -92,18 +92,18 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		}
 
 #nullable disable
-        public virtual IUIElement FindElementByText(string text)
-        {
-            return AppiumQuery.ByXPath(GetTextXPath(text)).FindElement(this);
-        }
+		public virtual IUIElement FindElementByText(string text)
+		{
+			return AppiumQuery.ByXPath(GetTextXPath(text)).FindElement(this);
+		}
 #nullable enable
 
-        public virtual IReadOnlyCollection<IUIElement> FindElements(string id)
+		public virtual IReadOnlyCollection<IUIElement> FindElements(string id)
 		{
 			return Query.ById(id);
 		}
 
-        public virtual IReadOnlyCollection<IUIElement> FindElements(IQuery query)
+		public virtual IReadOnlyCollection<IUIElement> FindElements(IQuery query)
 		{
 			AppiumQuery? appiumQuery = query as AppiumQuery;
 			if (appiumQuery is not null)
@@ -116,100 +116,100 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			return q.FindElements(this);
 		}
 
-        public virtual IReadOnlyCollection<IUIElement> FindElementsByText(string text)
-        {
-            return AppiumQuery.ByXPath(GetTextXPath(text)).FindElements(this);
-        }
+		public virtual IReadOnlyCollection<IUIElement> FindElementsByText(string text)
+		{
+			return AppiumQuery.ByXPath(GetTextXPath(text)).FindElements(this);
+		}
 
-        /// <summary>
-        /// Returns the XPath that finds elements by their displayed text. The attribute that
-        /// contains the text differs per platform: Android (UiAutomator2) uses "text" and the
-        /// content description ("content-desc", e.g. of toolbar items and image buttons), iOS
-        /// (XCUITest) uses "label" and "value", Windows (UI Automation) uses "Name". Like on iOS,
-        /// the accessibility label is included.
-        /// </summary>
-        /// <param name="text">Text to search for.</param>
-        /// <returns>XPath expression.</returns>
-        protected virtual string GetTextXPath(string text)
-        {
-            string literal = ToXPathLiteral(text);
+		/// <summary>
+		/// Returns the XPath that finds elements by their displayed text. The attribute that
+		/// contains the text differs per platform: Android (UiAutomator2) uses "text" and the
+		/// content description ("content-desc", e.g. of toolbar items and image buttons), iOS
+		/// (XCUITest) uses "label" and "value", Windows (UI Automation) uses "Name". Like on iOS,
+		/// the accessibility label is included.
+		/// </summary>
+		/// <param name="text">Text to search for.</param>
+		/// <returns>XPath expression.</returns>
+		protected virtual string GetTextXPath(string text)
+		{
+			string literal = ToXPathLiteral(text);
 
-            return _driver switch
-            {
-                AndroidDriver => $"//*[@text={literal} or @content-desc={literal}]",
-                IOSDriver => $"//*[@label={literal} or @value={literal}]",
-                WindowsDriver => $"//*[@Name={literal}]",
-                _ => $"//*[@text={literal}]",
-            };
-        }
+			return _driver switch
+			{
+				AndroidDriver => $"//*[@text={literal} or @content-desc={literal}]",
+				IOSDriver => $"//*[@label={literal} or @value={literal}]",
+				WindowsDriver => $"//*[@Name={literal}]",
+				_ => $"//*[@text={literal}]",
+			};
+		}
 
-        /// <summary>
-        /// Returns the XPath that finds elements "marked" with the given value, like
-        /// Xamarin.UITest's Marked(): elements whose AutomationId, accessibility label or
-        /// content description, or displayed text equals the value.
-        /// </summary>
-        /// <remarks>
-        /// The attributes searched depend on the platform:
-        /// <list type="bullet">
-        /// <item><description>Android (UiAutomator2): "resource-id" (as
-        /// "&lt;AppId&gt;:id/&lt;AutomationId&gt;", only when the AppId is configured),
-        /// "content-desc" and "text"</description></item>
-        /// <item><description>iOS (XCUITest): "name", "label" and "value"</description></item>
-        /// <item><description>Mac Catalyst (Mac2): "identifier", "label", "title" and "value"</description></item>
-        /// <item><description>Windows (UI Automation): "AutomationId" and "Name"</description></item>
-        /// <item><description>Other platforms: the displayed text, see <see cref="GetTextXPath"/></description></item>
-        /// </list>
-        /// The value is escaped, so it may contain single and double quotes. Override this
-        /// method to support further platforms or attributes.
-        /// </remarks>
-        /// <param name="marked">AutomationId or text to search for.</param>
-        /// <returns>XPath expression that searches the whole element tree.</returns>
-        protected internal virtual string GetMarkedXPath(string marked)
-        {
-            string literal = ToXPathLiteral(marked);
+		/// <summary>
+		/// Returns the XPath that finds elements "marked" with the given value, like
+		/// Xamarin.UITest's Marked(): elements whose AutomationId, accessibility label or
+		/// content description, or displayed text equals the value.
+		/// </summary>
+		/// <remarks>
+		/// The attributes searched depend on the platform:
+		/// <list type="bullet">
+		/// <item><description>Android (UiAutomator2): "resource-id" (as
+		/// "&lt;AppId&gt;:id/&lt;AutomationId&gt;", only when the AppId is configured),
+		/// "content-desc" and "text"</description></item>
+		/// <item><description>iOS (XCUITest): "name", "label" and "value"</description></item>
+		/// <item><description>Mac Catalyst (Mac2): "identifier", "label", "title" and "value"</description></item>
+		/// <item><description>Windows (UI Automation): "AutomationId" and "Name"</description></item>
+		/// <item><description>Other platforms: the displayed text, see <see cref="GetTextXPath"/></description></item>
+		/// </list>
+		/// The value is escaped, so it may contain single and double quotes. Override this
+		/// method to support further platforms or attributes.
+		/// </remarks>
+		/// <param name="marked">AutomationId or text to search for.</param>
+		/// <returns>XPath expression that searches the whole element tree.</returns>
+		protected internal virtual string GetMarkedXPath(string marked)
+		{
+			string literal = ToXPathLiteral(marked);
 
-            switch (_driver)
-            {
-                case AndroidDriver:
-                    // .NET MAUI exposes the AutomationId as resource-id "<package>:id/<AutomationId>"
-                    string? appId = Config.GetProperty<string>("AppId");
-                    string resourceId = string.IsNullOrWhiteSpace(appId)
-                        ? string.Empty
-                        : $"@resource-id={ToXPathLiteral($"{appId}:id/{marked}")} or ";
-                    return $"//*[{resourceId}@content-desc={literal} or @text={literal}]";
-                case IOSDriver:
-                    return $"//*[@name={literal} or @label={literal} or @value={literal}]";
-                case MacDriver:
-                    return $"//*[@identifier={literal} or @label={literal} or @title={literal} or @value={literal}]";
-                case WindowsDriver:
-                    return $"//*[@AutomationId={literal} or @Name={literal}]";
-                default:
-                    return GetTextXPath(marked);
-            }
-        }
+			switch (_driver)
+			{
+				case AndroidDriver:
+					// .NET MAUI exposes the AutomationId as resource-id "<package>:id/<AutomationId>"
+					string? appId = Config.GetProperty<string>("AppId");
+					string resourceId = string.IsNullOrWhiteSpace(appId)
+						? string.Empty
+						: $"@resource-id={ToXPathLiteral($"{appId}:id/{marked}")} or ";
+					return $"//*[{resourceId}@content-desc={literal} or @text={literal}]";
+				case IOSDriver:
+					return $"//*[@name={literal} or @label={literal} or @value={literal}]";
+				case MacDriver:
+					return $"//*[@identifier={literal} or @label={literal} or @title={literal} or @value={literal}]";
+				case WindowsDriver:
+					return $"//*[@AutomationId={literal} or @Name={literal}]";
+				default:
+					return GetTextXPath(marked);
+			}
+		}
 
-        /// <summary>
-        /// Converts a string to an XPath 1.0 string literal; texts containing both kinds of
-        /// quotes are combined with concat().
-        /// </summary>
-        /// <param name="value">String value.</param>
-        /// <returns>XPath string literal.</returns>
-        protected static string ToXPathLiteral(string value)
-        {
-            if (!value.Contains('\''))
-            {
-                return $"'{value}'";
-            }
+		/// <summary>
+		/// Converts a string to an XPath 1.0 string literal; texts containing both kinds of
+		/// quotes are combined with concat().
+		/// </summary>
+		/// <param name="value">String value.</param>
+		/// <returns>XPath string literal.</returns>
+		protected static string ToXPathLiteral(string value)
+		{
+			if (!value.Contains('\''))
+			{
+				return $"'{value}'";
+			}
 
-            if (!value.Contains('"'))
-            {
-                return $"\"{value}\"";
-            }
+			if (!value.Contains('"'))
+			{
+				return $"\"{value}\"";
+			}
 
-            return "concat('" + value.Replace("'", "', \"'\", '") + "')";
-        }
+			return "concat('" + value.Replace("'", "', \"'\", '") + "')";
+		}
 
-        protected static void SetGeneralAppiumOptions(IConfig config, AppiumOptions appiumOptions)
+		protected static void SetGeneralAppiumOptions(IConfig config, AppiumOptions appiumOptions)
 		{
 			appiumOptions.AddAdditionalAppiumOption("reportDirectory", config.GetProperty<string>("ReportDirectory"));
 			appiumOptions.AddAdditionalAppiumOption("reportFormat", config.GetProperty<string>("ReportFormat"));

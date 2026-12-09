@@ -1,11 +1,11 @@
-using Plugin.Maui.UITestHelpers.Core;
+﻿using Plugin.Maui.UITestHelpers.Core;
 
 namespace Plugin.Maui.UITestHelpers.Appium;
 
 public class AppiumCatalystAlertActions : AppiumAppleAlertActions
 {
 	// Selects the inner "popover contents" of a popover window.
-	const string PossibleActionSheetXPath = 
+	const string PossibleActionSheetXPath =
 		"/XCUIElementTypeApplication/XCUIElementTypeWindow/XCUIElementTypePopover";
 
 	const string DismissAlertCommand = "dismissAlert";

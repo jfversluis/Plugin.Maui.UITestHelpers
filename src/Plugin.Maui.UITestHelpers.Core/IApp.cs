@@ -8,7 +8,7 @@
 
 		IUIElement FindElement(string id);
 		IUIElement FindElementByText(string text);
-        IUIElement FindElement(IQuery query);
+		IUIElement FindElement(IQuery query);
 		IReadOnlyCollection<IUIElement> FindElements(string id);
 		IReadOnlyCollection<IUIElement> FindElements(IQuery query);
 		IReadOnlyCollection<IUIElement> FindElementsByText(string text);

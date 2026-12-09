@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using OpenQA.Selenium.Appium;
 using Plugin.Maui.UITestHelpers.Core;
 

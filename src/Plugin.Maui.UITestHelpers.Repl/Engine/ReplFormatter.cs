@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using OpenQA.Selenium.Appium;
 using Plugin.Maui.UITestHelpers.Appium;
 using Plugin.Maui.UITestHelpers.Core;

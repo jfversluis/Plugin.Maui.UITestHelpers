@@ -1,4 +1,4 @@
-using OpenQA.Selenium.Appium;
+﻿using OpenQA.Selenium.Appium;
 using Plugin.Maui.UITestHelpers.Core;
 
 namespace Plugin.Maui.UITestHelpers.Appium;

@@ -1,4 +1,4 @@
-using OpenQA.Selenium.Appium.Android;
+﻿using OpenQA.Selenium.Appium.Android;
 using OpenQA.Selenium.Appium.iOS;
 using Plugin.Maui.UITestHelpers.Core;
 
@@ -49,12 +49,12 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 			if (!string.IsNullOrEmpty(clipboardText))
 				return new CommandResponse(clipboardText, CommandResponseResult.Success);
-			
+
 			return CommandResponse.FailedEmptyResponse;
 		}
 
 		CommandResponse SetClipboardText(IDictionary<string, object> parameters)
-		{ 
+		{
 			var content = (string)parameters["content"];
 			var label = (string?)parameters["label"];
 

@@ -3,141 +3,141 @@ using Plugin.Maui.UITestHelpers.Core;
 
 namespace Plugin.Maui.UITestHelpers.Appium
 {
-    public class AppiumAndroidSpecificActions : ICommandExecutionGroup
-    {
-        const string ToggleAirplaneModeCommand = "toggleAirplaneMode";
-        const string ToggleWifiCommand = "toggleWifi";
-        const string ToggleDataCommand = "toggleData";
-        const string GetPerformanceDataCommand = "getPerformanceData";
-        const string GetSystemBarsCommand = "getSystemBars";
+	public class AppiumAndroidSpecificActions : ICommandExecutionGroup
+	{
+		const string ToggleAirplaneModeCommand = "toggleAirplaneMode";
+		const string ToggleWifiCommand = "toggleWifi";
+		const string ToggleDataCommand = "toggleData";
+		const string GetPerformanceDataCommand = "getPerformanceData";
+		const string GetSystemBarsCommand = "getSystemBars";
 
-        readonly AppiumApp _appiumApp;
+		readonly AppiumApp _appiumApp;
 
-        readonly List<string> _commands = new()
-        {
-            ToggleAirplaneModeCommand,
-            ToggleWifiCommand,
-            ToggleDataCommand,
-            GetPerformanceDataCommand,
-            GetSystemBarsCommand,
-        };
+		readonly List<string> _commands = new()
+		{
+			ToggleAirplaneModeCommand,
+			ToggleWifiCommand,
+			ToggleDataCommand,
+			GetPerformanceDataCommand,
+			GetSystemBarsCommand,
+		};
 
-        public AppiumAndroidSpecificActions(AppiumApp appiumApp)
-        {
-            _appiumApp = appiumApp;
-        }
+		public AppiumAndroidSpecificActions(AppiumApp appiumApp)
+		{
+			_appiumApp = appiumApp;
+		}
 
-        public bool IsCommandSupported(string commandName)
-        {
-            return _commands.Contains(commandName, StringComparer.OrdinalIgnoreCase);
-        }
+		public bool IsCommandSupported(string commandName)
+		{
+			return _commands.Contains(commandName, StringComparer.OrdinalIgnoreCase);
+		}
 
-        public CommandResponse Execute(string commandName, IDictionary<string, object> parameters)
-        {
-            return commandName switch
-            {
-                ToggleAirplaneModeCommand => ToggleAirplaneMode(parameters),
-                ToggleWifiCommand => ToggleWifi(parameters),
-                ToggleDataCommand => ToggleData(parameters),
-                GetPerformanceDataCommand => GetPerformanceData(parameters),
-                GetSystemBarsCommand => GetSystemBars(parameters),
-                _ => CommandResponse.FailedEmptyResponse,
-            };
-        }
+		public CommandResponse Execute(string commandName, IDictionary<string, object> parameters)
+		{
+			return commandName switch
+			{
+				ToggleAirplaneModeCommand => ToggleAirplaneMode(parameters),
+				ToggleWifiCommand => ToggleWifi(parameters),
+				ToggleDataCommand => ToggleData(parameters),
+				GetPerformanceDataCommand => GetPerformanceData(parameters),
+				GetSystemBarsCommand => GetSystemBars(parameters),
+				_ => CommandResponse.FailedEmptyResponse,
+			};
+		}
 
-        CommandResponse ToggleAirplaneMode(IDictionary<string, object> parameters)
-        {
-            if (_appiumApp.Driver is AndroidDriver androidDriver)
-            {
-                // Toggle airplane mode on device.
-                var currentConnectivity = androidDriver.ExecuteScript("mobile:getConnectivity") as IDictionary<string, object>;
+		CommandResponse ToggleAirplaneMode(IDictionary<string, object> parameters)
+		{
+			if (_appiumApp.Driver is AndroidDriver androidDriver)
+			{
+				// Toggle airplane mode on device.
+				var currentConnectivity = androidDriver.ExecuteScript("mobile:getConnectivity") as IDictionary<string, object>;
 
-                if (currentConnectivity is not null && currentConnectivity.TryGetValue("airplaneMode", out var currentState))
-                {
-                    bool newState = !(bool)currentState;
+				if (currentConnectivity is not null && currentConnectivity.TryGetValue("airplaneMode", out var currentState))
+				{
+					bool newState = !(bool)currentState;
 
-                    var connectivityParams = new Dictionary<string, object> { { "airplaneMode", newState } };
-                    androidDriver.ExecuteScript("mobile:setConnectivity", connectivityParams);
+					var connectivityParams = new Dictionary<string, object> { { "airplaneMode", newState } };
+					androidDriver.ExecuteScript("mobile:setConnectivity", connectivityParams);
 
-                    return CommandResponse.SuccessEmptyResponse;
-                }
-            }
+					return CommandResponse.SuccessEmptyResponse;
+				}
+			}
 
-            return CommandResponse.FailedEmptyResponse;
-        }
+			return CommandResponse.FailedEmptyResponse;
+		}
 
-        CommandResponse ToggleWifi(IDictionary<string, object> parameters)
-        {
-            if (_appiumApp.Driver is AndroidDriver androidDriver)
-            {
-                // Switch the state of the WiFi service
-                var currentConnectivity = androidDriver.ExecuteScript("mobile:getConnectivity") as IDictionary<string, object>;
+		CommandResponse ToggleWifi(IDictionary<string, object> parameters)
+		{
+			if (_appiumApp.Driver is AndroidDriver androidDriver)
+			{
+				// Switch the state of the WiFi service
+				var currentConnectivity = androidDriver.ExecuteScript("mobile:getConnectivity") as IDictionary<string, object>;
 
-                if (currentConnectivity is not null && currentConnectivity.TryGetValue("wifi", out var currentState))
-                {
-                    bool newState = !(bool)currentState;
+				if (currentConnectivity is not null && currentConnectivity.TryGetValue("wifi", out var currentState))
+				{
+					bool newState = !(bool)currentState;
 
-                    var connectivityParams = new Dictionary<string, object> { { "wifi", newState } };
-                    androidDriver.ExecuteScript("mobile:setConnectivity", connectivityParams);
+					var connectivityParams = new Dictionary<string, object> { { "wifi", newState } };
+					androidDriver.ExecuteScript("mobile:setConnectivity", connectivityParams);
 
-                    return CommandResponse.SuccessEmptyResponse;
-                }
-            }
+					return CommandResponse.SuccessEmptyResponse;
+				}
+			}
 
-            return CommandResponse.FailedEmptyResponse;
-        }
+			return CommandResponse.FailedEmptyResponse;
+		}
 
-        CommandResponse GetPerformanceData(IDictionary<string, object> parameters)
-        {
-            if (_appiumApp.Driver is AndroidDriver androidDriver)
-            {
-                string performanceDataType = (string)parameters["performanceDataType"];
+		CommandResponse GetPerformanceData(IDictionary<string, object> parameters)
+		{
+			if (_appiumApp.Driver is AndroidDriver androidDriver)
+			{
+				string performanceDataType = (string)parameters["performanceDataType"];
 
-                if (string.IsNullOrEmpty(performanceDataType))
-                {
-                    performanceDataType = "memoryinfo";
-                }
+				if (string.IsNullOrEmpty(performanceDataType))
+				{
+					performanceDataType = "memoryinfo";
+				}
 
-                // Returns the information of the system state which is supported to read as like cpu, memory, network traffic, and battery.
-                IList<object> result = androidDriver.GetPerformanceData(_appiumApp.GetAppId(), performanceDataType);
+				// Returns the information of the system state which is supported to read as like cpu, memory, network traffic, and battery.
+				IList<object> result = androidDriver.GetPerformanceData(_appiumApp.GetAppId(), performanceDataType);
 
-                return new CommandResponse(result, CommandResponseResult.Success);
-            }
+				return new CommandResponse(result, CommandResponseResult.Success);
+			}
 
-            return CommandResponse.FailedEmptyResponse;
-        }
+			return CommandResponse.FailedEmptyResponse;
+		}
 
-        CommandResponse ToggleData(IDictionary<string, object> parameters)
-        {
-            if (_appiumApp.Driver is AndroidDriver androidDriver)
-            {
-                // Toggle device data.
-                var currentConnectivity = androidDriver.ExecuteScript("mobile:getConnectivity") as IDictionary<string, object>;
+		CommandResponse ToggleData(IDictionary<string, object> parameters)
+		{
+			if (_appiumApp.Driver is AndroidDriver androidDriver)
+			{
+				// Toggle device data.
+				var currentConnectivity = androidDriver.ExecuteScript("mobile:getConnectivity") as IDictionary<string, object>;
 
-                if (currentConnectivity is not null && currentConnectivity.TryGetValue("data", out var currentState))
-                {
-                    bool newState = !(bool)currentState;
+				if (currentConnectivity is not null && currentConnectivity.TryGetValue("data", out var currentState))
+				{
+					bool newState = !(bool)currentState;
 
-                    var connectivityParams = new Dictionary<string, object> { { "data", newState } };
-                    androidDriver.ExecuteScript("mobile:setConnectivity", connectivityParams);
+					var connectivityParams = new Dictionary<string, object> { { "data", newState } };
+					androidDriver.ExecuteScript("mobile:setConnectivity", connectivityParams);
 
-                    return CommandResponse.SuccessEmptyResponse;
-                }
-            }
+					return CommandResponse.SuccessEmptyResponse;
+				}
+			}
 
-            return CommandResponse.FailedEmptyResponse;
-        }
+			return CommandResponse.FailedEmptyResponse;
+		}
 
-        CommandResponse GetSystemBars(IDictionary<string, object> parameters)
-        {
-            if (_appiumApp.Driver is AndroidDriver androidDriver)
-            {
-                IDictionary<string, object> result = androidDriver.GetSystemBars();
+		CommandResponse GetSystemBars(IDictionary<string, object> parameters)
+		{
+			if (_appiumApp.Driver is AndroidDriver androidDriver)
+			{
+				IDictionary<string, object> result = androidDriver.GetSystemBars();
 
-                return new CommandResponse(result, CommandResponseResult.Success);
-            }
+				return new CommandResponse(result, CommandResponseResult.Success);
+			}
 
-            return CommandResponse.FailedEmptyResponse;
-        }
-    }
+			return CommandResponse.FailedEmptyResponse;
+		}
+	}
 }

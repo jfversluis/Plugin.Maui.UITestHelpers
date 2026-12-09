@@ -1,4 +1,4 @@
-using Plugin.Maui.UITestHelpers.Appium;
+﻿using Plugin.Maui.UITestHelpers.Appium;
 
 // SetupFixture runs once for all tests under the same namespace, if placed outside the namespace it will run once for all tests in the assembly
 public class AssemblySetupFixture : UITestContextSetupFixture
