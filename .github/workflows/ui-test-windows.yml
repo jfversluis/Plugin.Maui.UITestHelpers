@@ -41,6 +41,14 @@ jobs:
         npm install -g appium@4
         appium driver install wincore
 
+    # The runner runs elevated, and WebView2 ignores the WEBVIEW2_* environment variables in elevated apps, so
+    # the WinCore driver can't open the remote debugging port that way; machine-wide policies are honored
+    - name: Open the WebView2 remote debugging port of the app
+      run: |
+        $key = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+        New-Item -Path $key -Force | Out-Null
+        New-ItemProperty -Path $key -Name (Split-Path "${{ env.APP_TO_TEST }}" -Leaf) -Value '--remote-debugging-port=9222' -PropertyType String -Force | Out-Null
+
     - name: Run UI Tests
       run: |
         # Set environment variable separately because of https://github.com/dotnet/sdk/issues/40848
