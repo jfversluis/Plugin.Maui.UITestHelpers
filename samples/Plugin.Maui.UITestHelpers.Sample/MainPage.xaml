@@ -50,6 +50,12 @@
                 <RadioButton Content="Dog" AutomationId="RB2" />
             </HorizontalStackLayout>
 
+            <Button
+                AutomationId="OpenScrollPageBtn"
+                Text="Open scroll page"
+                Clicked="OnOpenScrollPageClicked"
+                HorizontalOptions="Fill" />
+
         </VerticalStackLayout>
     </ScrollView>
 
