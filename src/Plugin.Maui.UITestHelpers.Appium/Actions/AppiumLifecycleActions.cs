@@ -66,10 +66,6 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			}
 			else if (_app.Driver is WincoreDriver windowsDriver)
 			{
-				// Appium driver removed the LaunchApp method in 5.0.0, so we need to use the executeScript method instead
-				// Currently the appium-windows-driver reports the following commands as compatible:
-				//   startRecordingScreen,stopRecordingScreen,launchApp,closeApp,deleteFile,deleteFolder,
-				//   click,scroll,clickAndDrag,hover,keys,setClipboard,getClipboard
 				windowsDriver.ExecuteScript("windows: launchApp", ImmutableDictionary<string, object>.Empty);
 			}
 			else
