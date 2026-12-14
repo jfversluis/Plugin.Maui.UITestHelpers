@@ -81,6 +81,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 				var arguments = new OpenQA.Selenium.Appium.Service.Options.OptionCollector();
 				arguments.AddArguments(new KeyValuePair<string, string>("--base-path", "/wd/hub"));
+				arguments.AddArguments(new KeyValuePair<string, string>("--log-level", "debug"));
 
 				var logFile = Environment.GetEnvironmentVariable("APPIUM_LOG_FILE") ?? "appium.log";
 
