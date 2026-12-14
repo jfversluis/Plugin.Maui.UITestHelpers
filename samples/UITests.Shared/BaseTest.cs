@@ -48,10 +48,15 @@ public abstract class BaseTest : UITestBase
 
 		if (_testDevice == TestDevice.Windows)
 		{
-			// A fixed WebView2 remote debugging port: the WinCore driver normally passes its port to the app it
-			// launches, but WebView2 ignores that when the app runs elevated, as on the CI runner, where the
-			// workflow sets this port as a machine-wide WebView2 policy instead (see ui-test-windows.yml)
-			config.SetProperty("AdditionalCapabilities", new Dictionary<string, object> { ["webviewDevtoolsPort"] = 9222 });
+			// WebView2 debugging, which is opt-in on Windows, with a fixed remote debugging port: WinCore normally
+			// passes its port to the app it launches, but WebView2 ignores that when the app runs elevated, as on the
+			// CI runner, where the workflow sets this port as a machine-wide WebView2 policy instead
+			// (see ui-test-windows.yml)
+			config.SetProperty("AdditionalCapabilities", new Dictionary<string, object>
+			{
+				["webviewEnabled"] = true,
+				["webviewDevtoolsPort"] = 9222,
+			});
 		}
 
 		if (_testDevice == TestDevice.iOS)

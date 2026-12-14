@@ -2521,17 +2521,25 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		/// AppId (e.g. <c>WEBVIEW_com.mycompany.myapp</c> on Android), the most recently created page of an iOS app
 		/// (e.g. <c>WEBVIEW_501.2</c> rather than <c>WEBVIEW_501.1</c>), otherwise the first webview context.
 		/// Use <see cref="SwitchContextToNative"/> to switch back to the native context.
-		/// On Windows, the WinCore driver offers the pages of WebView2 controls as webview contexts; it opens the
-		/// remote debugging port of the app it launches and provides a matching Microsoft Edge WebDriver itself.
+		/// On Windows, the WinCore driver offers the pages of WebView2 controls as webview contexts when WebView2
+		/// debugging is enabled, which is opt-in: set the WinCore capability <c>webviewEnabled</c> to <c>true</c> in the
+		/// <c>AdditionalCapabilities</c> config property. The driver then opens the remote debugging port of the app it
+		/// launches and provides a matching Microsoft Edge WebDriver itself.
 		/// </remarks>
 		/// <param name="app">Represents the main gateway to interact with an app.</param>
 		/// <param name="timeout">How long to wait for a webview context to become available. Defaults to 15 seconds.</param>
 		/// <returns><c>true</c> when switched to a webview context; <c>false</c> when no webview context was found within the timeout.</returns>
+		/// <exception cref="InvalidOperationException">Thrown on Windows when WebView2 debugging isn't enabled.</exception>
 		public static bool SwitchContextToWebview(this IApp app, TimeSpan? timeout = null)
 		{
 			if (app is not AppiumApp appiumApp)
 			{
 				return false;
+			}
+
+			if (app is AppiumWindowsApp windowsApp)
+			{
+				windowsApp.EnsureWebViewDebuggingEnabled("Switching to a webview context");
 			}
 
 			var driver = appiumApp.Driver;
@@ -2701,6 +2709,8 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		/// or no webview context.</returns>
 		/// <exception cref="NotSupportedException">Thrown on platforms other than Android, iOS and Windows, or when there
 		/// are several webviews on screen.</exception>
+		/// <exception cref="InvalidOperationException">Thrown on Windows when WebView2 debugging isn't enabled, see
+		/// <see cref="SwitchContextToWebview"/>.</exception>
 		public static IReadOnlyList<WebViewElement> QueryWebViewCss(this IApp app, string cssSelector, bool includeHidden = false)
 		{
 			return QueryWebView(app, cssSelector, isXPath: false, includeHidden);
@@ -2724,6 +2734,8 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		/// or no webview context.</returns>
 		/// <exception cref="NotSupportedException">Thrown on platforms other than Android, iOS and Windows, or when there
 		/// are several webviews on screen.</exception>
+		/// <exception cref="InvalidOperationException">Thrown on Windows when WebView2 debugging isn't enabled, see
+		/// <see cref="SwitchContextToWebview"/>.</exception>
 		public static IReadOnlyList<WebViewElement> QueryWebViewXPath(this IApp app, string xpath, bool includeHidden = false)
 		{
 			return QueryWebView(app, xpath, isXPath: true, includeHidden);
@@ -2773,6 +2785,11 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			if (app is not (AppiumAndroidApp or AppiumIOSApp or AppiumWindowsApp))
 			{
 				throw new NotSupportedException("Querying webview content is only supported on Android, iOS and Windows");
+			}
+
+			if (app is AppiumWindowsApp windowsApp)
+			{
+				windowsApp.EnsureWebViewDebuggingEnabled("Querying webview content");
 			}
 
 			var driver = appiumApp.Driver;

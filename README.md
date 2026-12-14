@@ -137,11 +137,17 @@ For Appium to find the webview, your app has to make it debuggable: on Android c
 `Inspectable = true` on the `WKWebView` (see the sample's `MauiProgram.cs`). Only do this in
 builds you test, not in production builds. On Android, Appium also needs a Chromedriver that
 matches the WebView version on the device, for example by starting Appium with
-`--allow-insecure uiautomator2:chromedriver_autodownload`. On Windows, the WinCore driver opens
-the WebView2 remote debugging port of the app it launches, and downloads a matching Microsoft Edge
-WebDriver when switching to the webview context. The driver passes the port to the app through the
-`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` environment variable, which WebView2 ignores when the app
-runs elevated, e.g. on GitHub's Windows runners. There, use a fixed port: pass it as
+`--allow-insecure uiautomator2:chromedriver_autodownload`.
+
+On Windows, WebView2 debugging is opt-in: set the WinCore capability `webviewEnabled`, e.g.
+`config.SetProperty("AdditionalCapabilities", new Dictionary<string, object> { ["webviewEnabled"] = true })`.
+It's off by default because WinCore then replaces the `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` of
+the app it launches, so the app loses the browser arguments it would otherwise start with. Without
+it, the webview methods throw an `InvalidOperationException` on Windows. With it, the WinCore
+driver opens the WebView2 remote debugging port of the app it launches, and downloads a matching
+Microsoft Edge WebDriver when switching to the webview context. The driver passes the port to the
+app through the `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` environment variable, which WebView2
+ignores when the app runs elevated, e.g. on GitHub's Windows runners. There, use a fixed port: pass it as
 `webviewDevtoolsPort` in the `AdditionalCapabilities` config property, and set it as a machine-wide
 WebView2 policy for your app's executable, which elevated apps honor (see the sample's
 `ui-test-windows.yml` workflow):
