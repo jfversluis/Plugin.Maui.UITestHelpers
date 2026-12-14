@@ -224,9 +224,6 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 		protected static void SetGeneralAppiumOptions(IConfig config, AppiumOptions appiumOptions)
 		{
-			appiumOptions.AddAdditionalAppiumOption("reportDirectory", config.GetProperty<string>("ReportDirectory"));
-			appiumOptions.AddAdditionalAppiumOption("reportFormat", config.GetProperty<string>("ReportFormat"));
-
 			var testName = config.GetProperty<string>("TestName");
 			if (!string.IsNullOrWhiteSpace(testName))
 				appiumOptions.AddAdditionalAppiumOption("testName", testName);
