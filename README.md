@@ -18,9 +18,9 @@ This project consists of four packages. please find the details below. All packa
 
 | Package Name | Description | NuGet Package |
 |----------|------------|---------------|
-| Plugin.Maui.UITestHelpers.Core   | Shared, core types that are used across the different projects | [![NuGet Version](https://img.shields.io/nuget/vpre/Plugin.Maui.UITestHelpers.Core)](https://www.nuget.org/packages/Plugin.Maui.UITestHelpers.Core/1.0.0-preview1) |
-| Plugin.Maui.UITestHelpers.Appium | This package contains code specific to UI testing with Appium. It's filled with helpers that will make writing UI tests easier, as well as methods that (mostly) mimic Xamarin.UITest to make transitioning your current UI tests easier | [![NuGet Version](https://img.shields.io/nuget/vpre/Plugin.Maui.UITestHelpers.Appium)](https://www.nuget.org/packages/Plugin.Maui.UITestHelpers.Appium/1.0.0-preview1) |
-| Plugin.Maui.UITestHelpers.NUnit | This package contains helpers that will make it easier to write UI tests based on NUnit | [![NuGet Version](https://img.shields.io/nuget/vpre/Plugin.Maui.UITestHelpers.NUnit)](https://www.nuget.org/packages/Plugin.Maui.UITestHelpers.NUnit/1.0.0-preview1) |
+| Plugin.Maui.UITestHelpers.Core   | Shared, core types that are used across the different projects | [![NuGet Version](https://img.shields.io/nuget/vpre/Plugin.Maui.UITestHelpers.Core)](https://www.nuget.org/packages/Plugin.Maui.UITestHelpers.Core/) |
+| Plugin.Maui.UITestHelpers.Appium | This package contains code specific to UI testing with Appium. It's filled with helpers that will make writing UI tests easier, as well as methods that (mostly) mimic Xamarin.UITest to make transitioning your current UI tests easier | [![NuGet Version](https://img.shields.io/nuget/vpre/Plugin.Maui.UITestHelpers.Appium)](https://www.nuget.org/packages/Plugin.Maui.UITestHelpers.Appium/) |
+| Plugin.Maui.UITestHelpers.NUnit | This package contains helpers that will make it easier to write UI tests based on NUnit | [![NuGet Version](https://img.shields.io/nuget/vpre/Plugin.Maui.UITestHelpers.NUnit)](https://www.nuget.org/packages/Plugin.Maui.UITestHelpers.NUnit/) |
 | Plugin.Maui.UITestHelpers.Repl | An interactive REPL for your UI tests, like the one in Xamarin.UITest. Explore your running app and try out test code live | [![NuGet Version](https://img.shields.io/nuget/vpre/Plugin.Maui.UITestHelpers.Repl)](https://www.nuget.org/packages/Plugin.Maui.UITestHelpers.Repl/) |
 
 Install with the dotnet CLI, for example: `dotnet add package Plugin.Maui.UITestHelpers.Appium`, or through the NuGet Package Manager in Visual Studio.
@@ -28,6 +28,22 @@ Install with the dotnet CLI, for example: `dotnet add package Plugin.Maui.UITest
 ### Supported Platforms
 
 All platforms that are supported by the cross section of the support of Appium and .NET MAUI.
+
+### Requirements
+
+The library works with Appium 4, which needs Node.js 22 (22.22.2 or later), 24 (24.15.0 or later)
+or 26 and later. Install Appium with `npm install -g appium@4`, and the Appium driver of each
+platform you test:
+
+| Platform | Appium driver | Install command |
+|----------|---------------|-----------------|
+| Android | UiAutomator2 | `appium driver install uiautomator2` |
+| iOS | XCUITest | `appium driver install xcuitest` |
+| Mac Catalyst | Mac2 | `appium driver install mac2` |
+| Windows | WinCore | `appium driver install wincore` |
+
+The sample's GitHub Actions workflows in `.github/workflows` show how Appium and the drivers are
+installed for each platform.
 
 <!--## API Usage
 
@@ -56,9 +72,7 @@ the test.
 
 On Windows, the library uses the Appium WinCore driver, which automates apps directly through UI
 Automation, without WinAppDriver. It replaces the deprecated `appium-windows-driver`, which doesn't
-work with Appium 4. Install it with `appium driver install --source=npm appium-wincore-driver@3`
-for Appium 3, or `appium driver install wincore` for Appium 4. WinCore only finds app windows that
-have a title, so give your app's main window one, e.g. in `App.CreateWindow()`:
+work with Appium 4. WinCore only finds app windows that have a title, so give your app's main window one, e.g. in `App.CreateWindow()`:
 `new Window(new AppShell()) { Title = "My App" }`. WinCore supports mouse pointers but no touch, so
 on Windows, taps, swipes and other gestures at coordinates use the mouse, and pinch-to-zoom isn't
 supported.
@@ -95,7 +109,9 @@ config.SetProperty("AdditionalCapabilities", new Dictionary<string, object>
 });
 ```
 
-Names without a vendor prefix get the `appium:` prefix. These capabilities are applied last, so
+Names without a vendor prefix get the `appium:` prefix. Capability names are case-sensitive in
+Appium 4, so spell them exactly as the driver documentation does, e.g. `newCommandTimeout`, not
+`NewCommandTimeout`. These capabilities are applied last, so
 they also override values the library sets itself, such as `newCommandTimeout`. For capabilities
 that have their own config property, such as `AppId` (`appPackage`/`bundleId`), use that property:
 the library also relies on it after the session has started. Standard W3C capabilities (like
