@@ -1,6 +1,7 @@
 ﻿using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
 using OpenQA.Selenium.Appium.Interactions;
+using OpenQA.Selenium.Appium.Mac;
 using OpenQA.Selenium.Appium.Windows;
 using OpenQA.Selenium.Interactions;
 using Plugin.Maui.UITestHelpers.Core;
@@ -201,9 +202,10 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		}
 
 		/// <summary>
-		/// Scrolls with the mouse wheel when the driver is the Windows WinCore driver: it supports
-		/// mouse, keyboard and wheel input, but no touch, and a drag with the left mouse button doesn't
-		/// scroll controls that only respond to the wheel, e.g. WinUI's ScrollViewer.
+		/// Scrolls with the mouse wheel when the driver is the Windows WinCore driver or the Mac2 driver:
+		/// they support mouse, keyboard and wheel input, but no touch, and a drag with the left mouse
+		/// button doesn't scroll controls that only respond to the wheel, e.g. WinUI's ScrollViewer or
+		/// macOS scroll views.
 		/// </summary>
 		/// <param name="driver">The Appium driver instance.</param>
 		/// <param name="element">The element to scroll, or <c>null</c> for the window.</param>
@@ -211,13 +213,13 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		/// <param name="deltaY">The vertical scroll amount; positive values scroll down.</param>
 		/// <returns><c>true</c> when the wheel was used, <c>false</c> for other drivers.</returns>
 		/// <remarks>
-		/// The amounts are the distances the touch gesture would move; WinCore sends them as Windows wheel
-		/// units (120 per notch), so a wheel scroll usually moves less than the gesture. The methods
-		/// that scroll until an element appears repeat the scrolling as needed.
+		/// The amounts are the distances the touch gesture would move. Mac2 scrolls them in pixels; WinCore
+		/// sends them as Windows wheel units (120 per notch), so a wheel scroll there usually moves less than
+		/// the gesture. The methods that scroll until an element appears repeat the scrolling as needed.
 		/// </remarks>
 		static bool TryScrollWithWheel(AppiumDriver driver, AppiumElement? element, int deltaX, int deltaY)
 		{
-			if (driver is not WincoreDriver)
+			if (driver is not (WincoreDriver or MacDriver))
 			{
 				return false;
 			}

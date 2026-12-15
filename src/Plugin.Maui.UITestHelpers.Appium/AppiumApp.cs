@@ -43,12 +43,12 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 		/// <summary>
 		/// Returns the pointer type for taps, swipes and other gestures at coordinates: touch, except for the Windows
-		/// WinCore driver, which supports mouse, keyboard and wheel input, but no touch or pen pointers.
+		/// WinCore driver and the Mac2 driver, which support mouse, keyboard and wheel input, but no touch pointers.
 		/// </summary>
 		/// <param name="driver">The driver that performs the gesture.</param>
 		/// <returns>The pointer type.</returns>
 		internal static OpenQA.Selenium.Interactions.PointerKind GetPointerKind(AppiumDriver driver) =>
-			driver is OpenQA.Selenium.Appium.Windows.WincoreDriver
+			driver is OpenQA.Selenium.Appium.Windows.WincoreDriver or OpenQA.Selenium.Appium.Mac.MacDriver
 				? OpenQA.Selenium.Interactions.PointerKind.Mouse
 				: OpenQA.Selenium.Interactions.PointerKind.Touch;
 

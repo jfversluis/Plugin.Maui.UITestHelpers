@@ -9,6 +9,7 @@
             AutomationId="OpenWebViewBtn"
             Text="Open WebView"
             Clicked="OnOpenWebViewClicked" />
+        <ToolbarItem Text="Scroll" AutomationId="OpenScrollPageBtn" Clicked="OnOpenScrollPageClicked" />
     </ContentPage.ToolbarItems>
 
     <ScrollView>
@@ -49,12 +50,6 @@
                 <RadioButton Content="Cat" AutomationId="RB1" IsChecked="True"/>
                 <RadioButton Content="Dog" AutomationId="RB2" />
             </HorizontalStackLayout>
-
-            <Button
-                AutomationId="OpenScrollPageBtn"
-                Text="Open scroll page"
-                Clicked="OnOpenScrollPageClicked"
-                HorizontalOptions="Fill" />
 
         </VerticalStackLayout>
     </ScrollView>

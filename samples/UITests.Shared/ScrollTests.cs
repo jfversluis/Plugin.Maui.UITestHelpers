@@ -13,7 +13,7 @@ public class ScrollTests : BaseTest
 	[Test]
 	public void ScrollDown_MovesTheContent()
 	{
-		// Arrange
+		// Arrange: the scroll page is opened with a toolbar button, which is visible on all platforms
 		App.WaitForElement("OpenScrollPageBtn");
 		App.Tap("OpenScrollPageBtn");
 
@@ -34,8 +34,11 @@ public class ScrollTests : BaseTest
 		}
 		finally
 		{
+			// back to the main page for the following tests; Back() doesn't throw, so it doesn't hide an
+			// exception of the test
 			App.Back();
-			App.WaitForElement("MainPage");
 		}
+
+		App.WaitForElement("MainPage");
 	}
 }

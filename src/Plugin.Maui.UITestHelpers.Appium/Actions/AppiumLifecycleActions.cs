@@ -172,8 +172,9 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 			try
 			{
-				// Navigate backwards in the history, if possible.
-				if (_app is AppiumWindowsApp)
+				// Navigate backwards in the history, if possible; the Windows drivers and the Mac2 driver have
+				// no back navigation command, so the back button is tapped there
+				if (_app is AppiumWindowsApp or AppiumCatalystApp)
 				{
 					_app.TapBackArrow();
 				}
