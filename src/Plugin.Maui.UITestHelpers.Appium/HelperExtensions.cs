@@ -2364,7 +2364,8 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			{
 				AppiumAndroidApp _ => AppiumQuery.ByXPath("//android.widget.ImageButton[@content-desc='Navigate up']"),
 				AppiumIOSApp _ => AppiumQuery.ByAccessibilityId("Back"),
-				AppiumCatalystApp _ => AppiumQuery.ByAccessibilityId("Back"),
+				// UIKit's back button in the navigation bar; its label is the title of the previous page
+				AppiumCatalystApp _ => AppiumQuery.ByAccessibilityId("BackButton"),
 				AppiumWindowsApp _ => AppiumQuery.ByAccessibilityId("NavigationViewBackButton"),
 				_ => throw new ArgumentException("Unsupported app type", nameof(app))
 			};
