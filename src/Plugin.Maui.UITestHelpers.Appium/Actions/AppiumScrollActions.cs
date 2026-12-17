@@ -1,6 +1,8 @@
 ﻿using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
 using OpenQA.Selenium.Appium.Interactions;
+using OpenQA.Selenium.Appium.Mac;
+using OpenQA.Selenium.Appium.Windows;
 using OpenQA.Selenium.Interactions;
 using Plugin.Maui.UITestHelpers.Core;
 
@@ -199,6 +201,42 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			return null;
 		}
 
+		/// <summary>
+		/// Scrolls with the mouse wheel when the driver is the Windows WinCore driver or the Mac2 driver:
+		/// they support mouse, keyboard and wheel input, but no touch, and a drag with the left mouse
+		/// button doesn't scroll controls that only respond to the wheel, e.g. WinUI's ScrollViewer or
+		/// macOS scroll views.
+		/// </summary>
+		/// <param name="driver">The Appium driver instance.</param>
+		/// <param name="element">The element to scroll, or <c>null</c> for the window.</param>
+		/// <param name="deltaX">The horizontal scroll amount; positive values scroll to the right.</param>
+		/// <param name="deltaY">The vertical scroll amount; positive values scroll down.</param>
+		/// <returns><c>true</c> when the wheel was used, <c>false</c> for other drivers.</returns>
+		/// <remarks>
+		/// The amounts are the distances the touch gesture would move. Mac2 scrolls them in pixels; WinCore
+		/// sends them as Windows wheel units (120 per notch), so a wheel scroll there usually moves less than
+		/// the gesture. The methods that scroll until an element appears repeat the scrolling as needed.
+		/// </remarks>
+		static bool TryScrollWithWheel(AppiumDriver driver, AppiumElement? element, int deltaX, int deltaY)
+		{
+			if (driver is not (WincoreDriver or MacDriver))
+			{
+				return false;
+			}
+
+			var position = element is not null ? element.Location : System.Drawing.Point.Empty;
+			var size = element is not null ? element.Size : driver.Manage().Window.Size;
+			int centerX = position.X + size.Width / 2;
+			int centerY = position.Y + size.Height / 2;
+
+			var wheelDevice = new WheelInputDevice();
+			var scrollSequence = new ActionSequence(wheelDevice, 0);
+			scrollSequence.AddAction(wheelDevice.CreateWheelScroll(CoordinateOrigin.Viewport, centerX, centerY, deltaX, deltaY, TimeSpan.Zero));
+			driver.PerformActions([scrollSequence]);
+
+			return true;
+		}
+
 		static void ScrollToLeft(AppiumDriver driver, AppiumElement element, ScrollStrategy strategy, double swipePercentage, int swipeSpeed, bool withInertia = true)
 		{
 			var position = element is not null ? element.Location : System.Drawing.Point.Empty;
@@ -210,7 +248,12 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			int endX = (int)(position.X + (size.Width * swipePercentage));
 			int endY = startY;
 
-			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+			if (TryScrollWithWheel(driver, element, startX - endX, startY - endY))
+			{
+				return;
+			}
+
+			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(driver));
 			var scrollSequence = new ActionSequence(touchDevice, 0);
 			scrollSequence.AddAction(touchDevice.CreatePointerMove(CoordinateOrigin.Viewport, startX, startY, TimeSpan.Zero));
 			scrollSequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));
@@ -231,7 +274,12 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			int endX = startX;
 			int endY = (int)(position.Y + (size.Height * 0.05));
 
-			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+			if (TryScrollWithWheel(driver, element, startX - endX, startY - endY))
+			{
+				return;
+			}
+
+			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(driver));
 			var scrollSequence = new ActionSequence(touchDevice, 0);
 			scrollSequence.AddAction(touchDevice.CreatePointerMove(CoordinateOrigin.Viewport, startX, startY, TimeSpan.Zero));
 			scrollSequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));
@@ -252,7 +300,12 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			int endX = (int)(position.X + (size.Width * 0.05));
 			int endY = startY;
 
-			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+			if (TryScrollWithWheel(driver, element, startX - endX, startY - endY))
+			{
+				return;
+			}
+
+			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(driver));
 			var scrollSequence = new ActionSequence(touchDevice, 0);
 			scrollSequence.AddAction(touchDevice.CreatePointerMove(CoordinateOrigin.Viewport, startX, startY, TimeSpan.Zero));
 			scrollSequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));
@@ -273,7 +326,12 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			int endX = startX;
 			int endY = (int)(position.Y + (size.Height * swipePercentage));
 
-			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+			if (TryScrollWithWheel(driver, element, startX - endX, startY - endY))
+			{
+				return;
+			}
+
+			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(driver));
 			var scrollSequence = new ActionSequence(touchDevice, 0);
 			scrollSequence.AddAction(touchDevice.CreatePointerMove(CoordinateOrigin.Viewport, startX, startY, TimeSpan.Zero));
 			scrollSequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));

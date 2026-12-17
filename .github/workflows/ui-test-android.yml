@@ -28,6 +28,11 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
+    - name: Setup Node
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
       with:
@@ -70,7 +75,7 @@ jobs:
 
     - name: Install Appium
       run: |
-        npm install -g appium@3
+        npm install -g appium@4
         appium driver install uiautomator2
 
     - name: Run UI Tests

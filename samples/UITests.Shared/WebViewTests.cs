@@ -18,9 +18,9 @@ public class WebViewTests : BaseTest
 	[Test]
 	public void WebViewHelpers_InteractWithWebContent()
 	{
-		if (App is not AppiumAndroidApp && App is not AppiumIOSApp)
+		if (App is not AppiumAndroidApp && App is not AppiumIOSApp && App is not AppiumWindowsApp)
 		{
-			Assert.Ignore("Webview contexts are only supported on Android and iOS");
+			Assert.Ignore("Webview contexts are only supported on Android, iOS and Windows");
 		}
 
 		var driver = ((AppiumApp)App).Driver;
@@ -71,9 +71,9 @@ public class WebViewTests : BaseTest
 	[Test]
 	public void WebView_FindsNativeWebView()
 	{
-		if (App is not AppiumAndroidApp && App is not AppiumIOSApp)
+		if (App is not AppiumAndroidApp && App is not AppiumIOSApp && App is not AppiumWindowsApp)
 		{
-			Assert.Ignore("WebView() is only supported on Android and iOS");
+			Assert.Ignore("WebView() is only supported on Android, iOS and Windows");
 		}
 
 		App.Tap(App.Marked("OpenWebViewBtn"));
@@ -206,9 +206,9 @@ public class WebViewTests : BaseTest
 	/// </summary>
 	void OnWebViewPage(Action test, [CallerMemberName] string testName = "")
 	{
-		if (App is not AppiumAndroidApp && App is not AppiumIOSApp)
+		if (App is not AppiumAndroidApp && App is not AppiumIOSApp && App is not AppiumWindowsApp)
 		{
-			Assert.Ignore("Webview contexts are only supported on Android and iOS");
+			Assert.Ignore("Webview contexts are only supported on Android, iOS and Windows");
 		}
 
 		App.Tap(App.Marked("OpenWebViewBtn"));

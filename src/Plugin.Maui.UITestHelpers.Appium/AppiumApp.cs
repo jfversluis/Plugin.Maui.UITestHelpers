@@ -40,6 +40,18 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		public virtual IUIElementQueryable Query => new AppiumQueryable(this);
 		public IConfig Config => _config;
 		public AppiumDriver Driver => _driver;
+
+		/// <summary>
+		/// Returns the pointer type for taps, swipes and other gestures at coordinates: touch, except for the Windows
+		/// WinCore driver and the Mac2 driver, which support mouse, keyboard and wheel input, but no touch pointers.
+		/// </summary>
+		/// <param name="driver">The driver that performs the gesture.</param>
+		/// <returns>The pointer type.</returns>
+		internal static OpenQA.Selenium.Interactions.PointerKind GetPointerKind(AppiumDriver driver) =>
+			driver is OpenQA.Selenium.Appium.Windows.WincoreDriver or OpenQA.Selenium.Appium.Mac.MacDriver
+				? OpenQA.Selenium.Interactions.PointerKind.Mouse
+				: OpenQA.Selenium.Interactions.PointerKind.Touch;
+
 		public ICommandExecution CommandExecutor => _commandExecutor;
 		public string ElementTree => _driver.PageSource;
 
@@ -125,8 +137,8 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		/// Returns the XPath that finds elements by their displayed text. The attribute that
 		/// contains the text differs per platform: Android (UiAutomator2) uses "text" and the
 		/// content description ("content-desc", e.g. of toolbar items and image buttons), iOS
-		/// (XCUITest) uses "label" and "value", Windows (UI Automation) uses "Name". Like on iOS,
-		/// the accessibility label is included.
+		/// (XCUITest) uses "label" and "value", Mac Catalyst (Mac2) uses "title", "label" and "value",
+		/// Windows (UI Automation) uses "Name". Like on iOS, the accessibility label is included.
 		/// </summary>
 		/// <param name="text">Text to search for.</param>
 		/// <returns>XPath expression.</returns>
@@ -138,7 +150,8 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			{
 				AndroidDriver => $"//*[@text={literal} or @content-desc={literal}]",
 				IOSDriver => $"//*[@label={literal} or @value={literal}]",
-				WindowsDriver => $"//*[@Name={literal}]",
+				MacDriver => $"//*[@title={literal} or @label={literal} or @value={literal}]",
+				WincoreDriver => $"//*[@Name={literal}]",
 				_ => $"//*[@text={literal}]",
 			};
 		}
@@ -181,7 +194,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 					return $"//*[@name={literal} or @label={literal} or @value={literal}]";
 				case MacDriver:
 					return $"//*[@identifier={literal} or @label={literal} or @title={literal} or @value={literal}]";
-				case WindowsDriver:
+				case WincoreDriver:
 					return $"//*[@AutomationId={literal} or @Name={literal}]";
 				default:
 					return GetTextXPath(marked);
@@ -211,9 +224,6 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 		protected static void SetGeneralAppiumOptions(IConfig config, AppiumOptions appiumOptions)
 		{
-			appiumOptions.AddAdditionalAppiumOption("reportDirectory", config.GetProperty<string>("ReportDirectory"));
-			appiumOptions.AddAdditionalAppiumOption("reportFormat", config.GetProperty<string>("ReportFormat"));
-
 			var testName = config.GetProperty<string>("TestName");
 			if (!string.IsNullOrWhiteSpace(testName))
 				appiumOptions.AddAdditionalAppiumOption("testName", testName);

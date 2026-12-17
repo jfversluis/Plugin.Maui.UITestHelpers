@@ -64,12 +64,8 @@ namespace Plugin.Maui.UITestHelpers.Appium
 					{ "bundleId", _app.GetAppId() },
 				});
 			}
-			else if (_app.Driver is WindowsDriver windowsDriver)
+			else if (_app.Driver is WincoreDriver windowsDriver)
 			{
-				// Appium driver removed the LaunchApp method in 5.0.0, so we need to use the executeScript method instead
-				// Currently the appium-windows-driver reports the following commands as compatible:
-				//   startRecordingScreen,stopRecordingScreen,launchApp,closeApp,deleteFile,deleteFolder,
-				//   click,scroll,clickAndDrag,hover,keys,setClipboard,getClipboard
 				windowsDriver.ExecuteScript("windows: launchApp", ImmutableDictionary<string, object>.Empty);
 			}
 			else
@@ -85,7 +81,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			if (_app?.Driver is null)
 				return CommandResponse.FailedEmptyResponse;
 
-			if (_app.Driver is WindowsDriver wd)
+			if (_app.Driver is WincoreDriver wd)
 			{
 				wd.SwitchTo().Window(wd.WindowHandles.First());
 			}
@@ -148,7 +144,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 						{ "bundleId", _app.GetAppId() },
 					});
 				}
-				else if (_app.Driver is WindowsDriver windowsDriver)
+				else if (_app.Driver is WincoreDriver windowsDriver)
 				{
 					windowsDriver.ExecuteScript("windows: closeApp", ImmutableDictionary<string, object>.Empty);
 				}
@@ -176,8 +172,9 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 			try
 			{
-				// Navigate backwards in the history, if possible.
-				if (_app is AppiumWindowsApp)
+				// Navigate backwards in the history, if possible; the Windows drivers and the Mac2 driver have
+				// no back navigation command, so the back button is tapped there
+				if (_app is AppiumWindowsApp or AppiumCatalystApp)
 				{
 					_app.TapBackArrow();
 				}

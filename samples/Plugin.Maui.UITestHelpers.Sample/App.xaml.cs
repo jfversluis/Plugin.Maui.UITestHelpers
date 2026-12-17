@@ -8,6 +8,7 @@ public partial class App : Application
 	}
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
-		return new Window(new AppShell());
+		// The Appium WinCore driver only finds app windows that have a title
+		return new Window(new AppShell()) { Title = "UITestHelpers Sample" };
 	}
 }

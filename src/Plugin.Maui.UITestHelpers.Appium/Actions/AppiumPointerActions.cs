@@ -103,7 +103,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 		CommandResponse ClickCoordinates(float x, float y)
 		{
-			OpenQA.Selenium.Appium.Interactions.PointerInputDevice touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+			OpenQA.Selenium.Appium.Interactions.PointerInputDevice touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(_appiumApp.Driver));
 			var sequence = new ActionSequence(touchDevice, 0);
 			sequence.AddAction(touchDevice.CreatePointerMove(CoordinateOrigin.Viewport, (int)x, (int)y, TimeSpan.FromMilliseconds(5)));
 			sequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));
@@ -122,7 +122,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 				return CommandResponse.FailedEmptyResponse;
 			}
 
-			OpenQA.Selenium.Appium.Interactions.PointerInputDevice touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+			OpenQA.Selenium.Appium.Interactions.PointerInputDevice touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(_appiumApp.Driver));
 			var sequence = new ActionSequence(touchDevice, 0);
 			sequence.AddAction(touchDevice.CreatePointerMove(element, 0, 0, TimeSpan.FromMilliseconds(5)));
 
@@ -143,7 +143,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 			if (sourceAppiumElement != null && destinationAppiumElement != null)
 			{
-				OpenQA.Selenium.Appium.Interactions.PointerInputDevice touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+				OpenQA.Selenium.Appium.Interactions.PointerInputDevice touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(_appiumApp.Driver));
 				var sequence = new ActionSequence(touchDevice, 0);
 				sequence.AddAction(touchDevice.CreatePointerMove(sourceAppiumElement, 0, 0, TimeSpan.FromMilliseconds(5)));
 				sequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));
@@ -204,7 +204,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 					throw new TimeoutException($"Timed out scrolling to {toElementId}");
 				}
 
-				var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+				var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(_appiumApp.Driver));
 				var scrollSequence = new ActionSequence(touchDevice, 0);
 				scrollSequence.AddAction(touchDevice.CreatePointerMove(CoordinateOrigin.Viewport, x, (int)startY, TimeSpan.Zero));
 				scrollSequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));
@@ -274,7 +274,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 		static void DragCoordinates(AppiumDriver driver, double fromX, double fromY, double toX, double toY)
 		{
-			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(driver));
 			var dragSequence = new ActionSequence(touchDevice, 0);
 			dragSequence.AddAction(touchDevice.CreatePointerMove(CoordinateOrigin.Viewport, (int)fromX, (int)fromY, TimeSpan.Zero));
 			dragSequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));

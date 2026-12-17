@@ -78,7 +78,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 			int moveToX = (int)((x + size.Width) * value / maximum);
 
-			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(PointerKind.Touch);
+			var touchDevice = new OpenQA.Selenium.Appium.Interactions.PointerInputDevice(AppiumApp.GetPointerKind(driver));
 			var touchSequence = new ActionSequence(touchDevice, 0);
 			touchSequence.AddAction(touchDevice.CreatePointerMove(CoordinateOrigin.Viewport, x, y, TimeSpan.Zero));
 			touchSequence.AddAction(touchDevice.CreatePointerDown(PointerButton.TouchContact));

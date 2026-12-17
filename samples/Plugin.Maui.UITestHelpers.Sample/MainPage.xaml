@@ -9,6 +9,7 @@
             AutomationId="OpenWebViewBtn"
             Text="Open WebView"
             Clicked="OnOpenWebViewClicked" />
+        <ToolbarItem Text="Scroll" AutomationId="OpenScrollPageBtn" Clicked="OnOpenScrollPageClicked" />
     </ContentPage.ToolbarItems>
 
     <ScrollView>

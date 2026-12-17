@@ -114,7 +114,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 				return CommandResponse.SuccessEmptyResponse;
 			}
-			if (_appiumApp.Driver is WindowsDriver windowsDriver)
+			if (_appiumApp.Driver is WincoreDriver windowsDriver)
 			{
 				windowsDriver.StartRecordingScreen();
 
@@ -138,7 +138,7 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 				return CommandResponse.SuccessEmptyResponse;
 			}
-			if (_appiumApp.Driver is WindowsDriver windowsDriver)
+			if (_appiumApp.Driver is WincoreDriver windowsDriver)
 			{
 				windowsDriver.StopRecordingScreen();
 
