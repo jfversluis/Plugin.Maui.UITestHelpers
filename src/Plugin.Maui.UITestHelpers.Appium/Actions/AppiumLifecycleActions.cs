@@ -13,6 +13,8 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		const string CloseAppCommand = "closeApp";
 		const string BackCommand = "back";
 		const string RefreshCommand = "refresh";
+		const string ClearAppDataCommand = "clearAppData";
+		const string GrantAllPermissionsCommand = "grantAllPermissions";
 
 		protected readonly AppiumApp _app;
 
@@ -24,7 +26,9 @@ namespace Plugin.Maui.UITestHelpers.Appium
 			ResetAppCommand,
 			CloseAppCommand,
 			BackCommand,
-			RefreshCommand
+			RefreshCommand,
+			ClearAppDataCommand,
+			GrantAllPermissionsCommand,
 		};
 
 		public AppiumLifecycleActions(AppiumApp app)
@@ -48,6 +52,8 @@ namespace Plugin.Maui.UITestHelpers.Appium
 				CloseAppCommand => CloseApp(parameters),
 				BackCommand => Back(parameters),
 				RefreshCommand => Refresh(parameters),
+				ClearAppDataCommand => ClearAppData(parameters),
+				GrantAllPermissionsCommand => GrantAllPermissions(parameters),
 				_ => CommandResponse.FailedEmptyResponse,
 			};
 		}
@@ -116,6 +122,70 @@ namespace Plugin.Maui.UITestHelpers.Appium
 
 			CloseApp(parameters);
 			LaunchApp(parameters);
+
+			return CommandResponse.SuccessEmptyResponse;
+		}
+
+		CommandResponse ClearAppData(IDictionary<string, object> parameters)
+		{
+			if (_app?.Driver is null)
+				return CommandResponse.FailedEmptyResponse;
+
+			switch (_app)
+			{
+				case AppiumAndroidApp:
+					// like "adb shell pm clear"; this also revokes the app's runtime permissions
+					_app.Driver.ExecuteScript("mobile: clearApp", new Dictionary<string, object>
+					{
+						{ "appId", _app.GetAppId() },
+					});
+					return new CommandResponse(true, CommandResponseResult.Success);
+
+				case AppiumIOSApp:
+					try
+					{
+						_app.Driver.ExecuteScript("mobile: clearApp", new Dictionary<string, object>
+						{
+							{ "bundleId", _app.GetAppId() },
+						});
+						return new CommandResponse(true, CommandResponseResult.Success);
+					}
+					catch (OpenQA.Selenium.WebDriverException)
+					{
+						// only supported on simulators
+						return new CommandResponse(false, CommandResponseResult.Success);
+					}
+
+				case AppiumWindowsApp:
+					WindowsAppData.Clear(_app.GetAppId(), _app.Config.GetProperty<string>(WindowsAppData.AppDataFolderConfigProperty));
+					return new CommandResponse(true, CommandResponseResult.Success);
+
+				default:
+					return CommandResponse.FailedEmptyResponse;
+			}
+		}
+
+		CommandResponse GrantAllPermissions(IDictionary<string, object> parameters)
+		{
+			if (_app?.Driver is null)
+				return CommandResponse.FailedEmptyResponse;
+
+			if (_app is AppiumAndroidApp)
+			{
+				try
+				{
+					_app.Driver.ExecuteScript("mobile: changePermissions", new Dictionary<string, object>
+					{
+						{ "permissions", "all" },
+						{ "appPackage", _app.GetAppId() },
+						{ "action", "grant" },
+					});
+				}
+				catch (OpenQA.Selenium.WebDriverException)
+				{
+					// e.g. permissions that can't be granted; the app then asks for them as usual
+				}
+			}
 
 			return CommandResponse.SuccessEmptyResponse;
 		}

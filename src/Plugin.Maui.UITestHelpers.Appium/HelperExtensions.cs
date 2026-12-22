@@ -1685,6 +1685,79 @@ namespace Plugin.Maui.UITestHelpers.Appium
 		}
 
 		/// <summary>
+		/// Closes the app, optionally clears its data, and launches it again.
+		/// </summary>
+		/// <remarks>
+		/// With <paramref name="clearAppData"/>, the data is cleared as described for <see cref="ClearAppData"/>; on
+		/// Android, all runtime permissions are granted again afterwards, since clearing the data revokes them, see
+		/// <see cref="GrantAllPermissions"/>. On iOS real devices, the data isn't cleared.
+		/// </remarks>
+		/// <param name="app">Represents the main gateway to interact with an app.</param>
+		/// <param name="clearAppData"><c>true</c> to clear the app's data while it's closed.</param>
+		/// <exception cref="NotSupportedException">Thrown on Mac Catalyst when <paramref name="clearAppData"/> is
+		/// <c>true</c>, before the app is closed.</exception>
+		/// <exception cref="InvalidOperationException">Thrown for an unpackaged Windows app without the config property
+		/// <see cref="WindowsAppData.AppDataFolderConfigProperty"/>.</exception>
+		public static void ResetApp(this IApp app, bool clearAppData)
+		{
+			if (!clearAppData)
+			{
+				app.ResetApp();
+				return;
+			}
+
+			EnsureClearAppDataSupported(app);
+
+			app.CloseApp();
+			app.ClearAppData();
+			app.GrantAllPermissions();
+			app.LaunchApp();
+		}
+
+		/// <summary>
+		/// Clears the data of the app, which should be closed, see <see cref="CloseApp"/>.
+		/// <list type="bullet">
+		/// <item>Android: clears all app data, like <c>adb shell pm clear</c>; this also revokes the app's runtime
+		/// permissions, see <see cref="GrantAllPermissions"/>.</item>
+		/// <item>iOS: deletes the app's data files; only supported on simulators.</item>
+		/// <item>Windows: deletes the content of the app's data folders, see <see cref="WindowsAppData"/>; only works
+		/// when the tests run on the same machine as the app.</item>
+		/// <item>Mac Catalyst: not supported, since the Mac2 driver has no command for it.</item>
+		/// </list>
+		/// </summary>
+		/// <param name="app">Represents the main gateway to interact with an app.</param>
+		/// <returns><c>true</c> when the data was cleared; <c>false</c> when it couldn't be cleared, e.g. on an iOS real
+		/// device.</returns>
+		/// <exception cref="NotSupportedException">Thrown on Mac Catalyst.</exception>
+		/// <exception cref="InvalidOperationException">Thrown for an unpackaged Windows app without the config property
+		/// <see cref="WindowsAppData.AppDataFolderConfigProperty"/>.</exception>
+		public static bool ClearAppData(this IApp app)
+		{
+			EnsureClearAppDataSupported(app);
+
+			var response = app.CommandExecutor.Execute("clearAppData", ImmutableDictionary<string, object>.Empty);
+			return response.Value is true;
+		}
+
+		/// <summary>
+		/// Grants all runtime permissions the app requests, e.g. after <see cref="ClearAppData"/> revoked them. Only
+		/// has an effect on Android; permissions that can't be granted are skipped.
+		/// </summary>
+		/// <param name="app">Represents the main gateway to interact with an app.</param>
+		public static void GrantAllPermissions(this IApp app)
+		{
+			app.CommandExecutor.Execute("grantAllPermissions", ImmutableDictionary<string, object>.Empty);
+		}
+
+		static void EnsureClearAppDataSupported(IApp app)
+		{
+			if (app is AppiumCatalystApp)
+			{
+				throw new NotSupportedException("Clearing the app data isn't supported on Mac Catalyst: the Mac2 driver has no command for it");
+			}
+		}
+
+		/// <summary>
 		/// Close an app on device.
 		/// </summary>
 		/// <param name="app">Represents the main gateway to interact with an app.</param>
