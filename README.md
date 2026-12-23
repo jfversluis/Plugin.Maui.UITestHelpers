@@ -54,6 +54,33 @@ public void RestartApp() => App.ResetApp();
 of a test: if the app is closed when the test finishes, `UITestBase` treats it as a crash and fails
 the test.
 
+### Clearing app data
+
+`ResetApp(clearAppData: true)` closes the app, clears its data and launches it again, e.g. to start
+a test from a fresh installation. `ClearAppData()` clears the data of a closed app, and
+`GrantAllPermissions()` grants the runtime permissions the app requests.
+
+| Platform | Behavior |
+|----------|----------|
+| Android | Clears all app data, like `adb shell pm clear`. This also revokes the runtime permissions, so `ResetApp(clearAppData: true)` grants them again. |
+| iOS | Deletes the app's data files; only supported on simulators. On real devices, `ClearAppData()` returns `false`. |
+| Windows | Deletes the content of the app's data folders; only works when the tests run on the same machine as the app. |
+| Mac Catalyst | Not supported: the Mac2 driver has no command for it, so a `NotSupportedException` is thrown. |
+
+On Windows, the data folders of a packaged app are derived from its AppId
+(`PackageFamilyName!App`). For an unpackaged app, set the config property `WindowsAppDataFolder`;
+`WindowsAppData.GetUnpackagedAppDataFolder()` returns the folder .NET MAUI uses for it:
+
+```csharp
+config.SetProperty(
+    WindowsAppData.AppDataFolderConfigProperty,
+    WindowsAppData.GetUnpackagedAppDataFolder("My Company", "com.mycompany.myapp"));
+```
+
+The publisher name and package name are the `PublisherDisplayName` and the `Identity Name` in the
+app's `Package.appxmanifest`. `WindowsAppData.Clear()` also works without an Appium session, e.g.
+to clear the data before the first test starts the app.
+
 ## REPL
 
 Call `App.Repl()` from a test to pause it and open an interactive prompt that is connected to your running app. Anything you type is C#, with `app` being the app, so you can try `app.Tap("CounterBtn")` or look at the screen with `tree`, and `copy` what worked into your test. It works on every platform Appium does.
